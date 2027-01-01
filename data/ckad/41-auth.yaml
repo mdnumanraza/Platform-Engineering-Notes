@@ -1,0 +1,63 @@
+topic: ckad
+chapter: "08 · Security"
+title: "Authentication & Authorization"
+page: 41
+
+columns:
+  left:
+    - type: notes
+      title: "Authentication — Key Concepts"
+      items:
+        - "K8s has <strong>no built-in user objects</strong> — users are external identities"
+        - "Auth methods: <strong>X.509 certs</strong> (kubeconfig), Bearer tokens, OIDC, Webhook"
+        - "ServiceAccount = in-cluster identity for pods (JWT token auto-mounted)"
+        - "Normal users: managed by cert CN (common name = username, O = group)"
+        - "API server validates identity via configured authenticator plugins"
+
+    - type: tips
+      title: Authentication Tips
+      items:
+        - "Cert CN = username; O field = group (e.g., <code>O=system:masters</code>)"
+        - "SA token path: <code>/var/run/secrets/kubernetes.io/serviceaccount/token</code>"
+
+    - type: notes
+      title: "Authorization — Key Concepts"
+      items:
+        - "<strong>What are you allowed to do?</strong> — checked after authentication"
+        - "Modes: <strong>RBAC</strong> (default), ABAC (file), Node (kubelet), Webhook (external)"
+        - "RBAC = Role-Based Access Control — most common production mode"
+        - "Enabled via <code>--authorization-mode=Node,RBAC</code> on API server"
+        - "Deny by default — must explicitly grant permissions via RBAC"
+
+    - type: table
+      title: Authorization Modes
+      headers: ["Mode", "Used for"]
+      rows:
+        - ["RBAC", "Standard user/SA permissions"]
+        - ["Node", "kubelet → API server calls"]
+        - ["ABAC", "Policy file (legacy)"]
+        - ["Webhook", "External auth service"]
+
+  right:
+    - type: commands
+      title: Authentication Commands
+      groups:
+        - items:
+            - cmd: kubectl config view
+              comment: see current kubeconfig
+            - cmd: kubectl auth whoami
+              comment: current user identity
+            - cmd: kubectl auth can-i get pods
+            - cmd: kubectl auth can-i get pods --as=dev-user
+            - cmd: kubectl auth can-i --list
+              comment: list all permissions
+
+    - type: commands
+      title: Authorization Commands
+      groups:
+        - items:
+            - cmd: kubectl auth can-i create pods -n dev
+            - cmd: "kubectl auth can-i '*' '*'"
+              comment: cluster-admin check
+
+footer: '"Who are you?" (Authentication) → "What can you do?" (Authorization) | RBAC = deny by default, explicit grants required'

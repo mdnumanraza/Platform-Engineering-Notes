@@ -1,0 +1,62 @@
+topic: ckad
+chapter: "14 · Package Management"
+title: "Helm Charts & Kustomize"
+page: 47
+
+columns:
+  left:
+    - type: notes
+      title: "Helm Charts — Structure"
+      items:
+        - "<code>Chart.yaml</code>: name, version, appVersion, description"
+        - "<code>values.yaml</code>: default values used in templates"
+        - "<code>templates/</code>: Go template YAML files"
+        - "<code>_helpers.tpl</code>: named template partials (reusable blocks)"
+        - "Template syntax: <code>{{ .Values.image.tag }}</code>, <code>{{ .Release.Name }}</code>"
+
+    - type: notes
+      title: "Kustomize — Key Concepts"
+      items:
+        - "Config management without templating — pure YAML overlays"
+        - "<code>kustomization.yaml</code>: resources, patches, commonLabels, images"
+        - "Pattern: <strong>base</strong> (shared) + <strong>overlays</strong> (dev/staging/prod)"
+        - "Built into kubectl since 1.14: <code>kubectl apply -k ./dir</code>"
+        - "Patches: <code>strategicMerge</code> or <code>json6902</code>"
+
+  right:
+    - type: commands
+      title: Helm Chart Commands
+      groups:
+        - items:
+            - cmd: helm create mychart
+              comment: scaffold new chart
+            - cmd: helm lint mychart/
+              comment: validate chart
+            - cmd: helm package mychart/
+              comment: create .tgz
+            - cmd: helm template rel mychart/ -f prod.yaml
+            - cmd: helm get values my-release
+
+    - type: yaml
+      title: kustomization.yaml
+      text: |
+        resources:
+          - ../../base
+        commonLabels:
+          env: production
+        images:
+          - name: nginx
+            newTag: "1.25"
+        patches:
+          - path: replica-patch.yaml
+
+    - type: commands
+      title: Kustomize Commands
+      groups:
+        - items:
+            - cmd: kubectl apply -k ./overlays/prod
+            - cmd: kubectl kustomize ./overlays/prod
+              comment: preview
+            - cmd: kubectl delete -k ./overlays/prod
+
+footer: '"Helm = package manager + templating" | "Kustomize = overlay patching, no templates" | Both work with kubectl natively'

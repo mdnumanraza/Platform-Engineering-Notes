@@ -1,0 +1,107 @@
+topic: ckad
+chapter: "01 · Core Concepts"
+title: YAML Fundamentals
+page: 4
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "4 required fields on every K8s resource: `apiVersion`, `kind`, `metadata`, `spec`."
+        - "Indentation = 2 spaces only. Tabs will break your YAML — YAML parsers reject them."
+        - "`spec` = what you want (you write this). `status` = current reality (K8s writes this — never put it in your YAML)."
+        - "Separate multiple resources in one file with `---` on its own line."
+        - "CPU units: `1` = 1 core, `500m` = 0.5 core, `100m` = 0.1 core."
+        - "Memory units: `128Mi` = 128 mebibytes (binary). Always use `Mi`/`Gi`, not `M`/`G`."
+        - "List items use a dash (`-`) at the same indent as the key, then content indented 2 more spaces."
+
+    - type: yaml
+      title: Structure Rules
+      text: |
+        apiVersion: apps/v1        # root = 0 indent
+        kind: Deployment
+        metadata:                  # nested object
+          name: my-deploy          # 2-space indent
+          labels:                  # nested under metadata
+            app: nginx             # 4-space indent
+        spec:
+          replicas: 3
+          containers:              # list of objects
+          - name: nginx            # list item (dash)
+            image: nginx:1.25      # under list item
+
+    - type: yaml
+      title: Common Patterns
+      text: |
+        # Env vars
+        env:
+        - name: DB_HOST
+          value: "localhost"
+        - name: DB_PASS
+          valueFrom:
+            secretKeyRef:
+              name: my-secret
+              key: password
+
+        # Resources
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits:   {cpu: 200m, memory: 256Mi}
+
+  right:
+    - type: table
+      title: Resource Units
+      headers: ["CPU", "Meaning", "Memory", "Meaning"]
+      rows:
+        - ["`1`", "1 full core", "`128Mi`", "128 mebibytes ✓"]
+        - ["`0.5`", "half core", "`256Mi`", "256 mebibytes ✓"]
+        - ["`500m`", "0.5 core", "`1Gi`", "1 gibibyte ✓"]
+        - ["`100m`", "0.1 core", "`512M`", "512 megabytes (avoid)"]
+
+    - type: yaml
+      title: Multi-Resource File
+      text: |
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: my-app
+        ---                        # separator
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: my-deploy
+          namespace: my-app
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - title: "Generate YAML (dry-run)"
+          items:
+            - cmd: "kubectl run pod --image=nginx --dry-run=client -o yaml > pod.yaml"
+            - cmd: "kubectl create deploy app --image=nginx --dry-run=client -o yaml > d.yaml"
+            - cmd: "kubectl expose deploy app --port=80 --dry-run=client -o yaml > svc.yaml"
+        - title: "Validate & Apply"
+          items:
+            - cmd: "kubectl apply -f file.yaml --dry-run=client"
+              comment: "quick validate"
+            - cmd: "kubectl apply -f file.yaml --dry-run=server"
+              comment: "full validate"
+            - cmd: "kubectl diff -f file.yaml"
+              comment: "preview changes"
+        - title: Schema Help
+          items:
+            - cmd: "kubectl explain pod.spec.containers"
+              comment: "field reference"
+            - cmd: "kubectl explain pod --recursive"
+              comment: "all fields"
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Never write YAML from scratch — always generate with `--dry-run=client -o yaml` and edit."
+        - "Indentation error? Run `--dry-run=client` to catch it before applying."
+        - "Unknown field name? Use `kubectl explain` — faster than guessing or searching docs."
+        - "Volume mount pattern: `volumeMounts` goes inside the container; `volumes` goes at `spec` level."
+
+footer: '"Tabs are the enemy" | "spec = specification of desire" | "status = read-only reality" | "m = milli = 1/1000" → 500m CPU = 0.5 core | "i = binary" → Mi/Gi = powers of 2'

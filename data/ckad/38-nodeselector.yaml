@@ -1,0 +1,58 @@
+topic: ckad
+chapter: "13 · Scheduling"
+title: "NodeSelector & Scheduling"
+page: 38
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>nodeSelector</strong>: simple label-based node assignment — all labels must match (AND logic)"
+        - "Node must have matching labels or pod stays <strong>Pending</strong>"
+        - "<strong>nodeName</strong>: hardcoded assignment — bypasses scheduler entirely"
+        - "If no node matches nodeSelector: pod stays Pending forever"
+        - "Scheduler flow: filter (eliminates) → score (ranks) → bind"
+        - "Scheduling factors: resources, taints, affinity, nodeSelector, PVC topology"
+
+    - type: table
+      title: Scheduling Methods
+      headers: ["Method", "Complexity", "Use For"]
+      rows:
+        - ["nodeSelector", "Simple", "Label matching (AND)"]
+        - ["nodeName", "Direct", "Skip scheduler, hardcode"]
+        - ["NodeAffinity", "Advanced", "OR/AND, preferred/required"]
+        - ["Taints & Tolerations", "Medium", "Repel pods from nodes"]
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        # nodeSelector (simple)
+        spec:
+          nodeSelector:
+            disktype: ssd
+            region: us-east
+          containers:
+            - name: app
+              image: nginx
+        # nodeName (bypass scheduler)
+        spec:
+          nodeName: worker-node-1
+          containers:
+            - name: app
+              image: nginx
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl label node worker-1 disktype=ssd
+            - cmd: kubectl label node worker-1 disktype-
+              comment: remove label
+            - cmd: kubectl get nodes --show-labels
+            - cmd: kubectl describe node worker-1 | grep Labels
+            - cmd: kubectl get pod POD -o wide
+              comment: see which node
+
+footer: '"nodeSelector = sticker requirement" — pod looks for matching node sticker | "nodeName = hardcoded address" — go exactly here, skip the scheduler'

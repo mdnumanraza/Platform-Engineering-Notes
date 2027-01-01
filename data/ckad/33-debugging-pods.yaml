@@ -1,0 +1,51 @@
+topic: ckad
+chapter: "11 · Observability"
+title: Debugging Pods
+page: 33
+
+columns:
+  left:
+    - type: notes
+      title: Debug Sequence
+      items:
+        - "<strong>Step 1</strong>: <code>kubectl get pod</code> — check STATUS and RESTARTS"
+        - "<strong>Step 2</strong>: <code>kubectl describe pod</code> — Events section at bottom"
+        - "<strong>Step 3</strong>: <code>kubectl logs --previous</code> — crash logs"
+        - "<strong>Step 4</strong>: <code>kubectl exec -it POD -- sh</code> — get a shell inside"
+        - "Pending = scheduling issue; CrashLoop = app crash; ImagePull = bad image"
+
+    - type: table
+      title: Status Reference
+      headers: ["Status", "Cause", "First Check"]
+      rows:
+        - ["Pending", "No resources / taint", "describe events"]
+        - ["ImagePullBackOff", "Bad image name/creds", "describe → Events"]
+        - ["CrashLoopBackOff", "App exits on start", "logs --previous"]
+        - ["OOMKilled", "Memory > limit", "Exit code 137"]
+        - ["Terminating", "Stuck delete", "--force delete"]
+
+  right:
+    - type: commands
+      title: Debug Commands
+      groups:
+        - items:
+            - cmd: kubectl get pod POD -o wide
+              comment: "node, IP"
+            - cmd: kubectl describe pod POD
+              comment: events at bottom
+            - cmd: kubectl logs POD --previous
+            - cmd: kubectl exec -it POD -- sh
+            - cmd: kubectl debug -it POD --image=busybox --share-processes=true
+            - cmd: kubectl get events --sort-by=.metadata.creationTimestamp
+            - cmd: kubectl delete pod POD --force --grace-period=0
+              comment: stuck
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Always: <strong>describe → logs → exec</strong> in that order"
+        - "Events section in <code>describe</code> is the goldmine for Pending pods"
+        - "No shell in image? Use <code>--image=busybox</code> in debug command"
+        - "Exit code 0 = clean exit; 1 = error; 137 = OOMKill; 143 = SIGTERM"
+
+footer: '"describe first, logs second, exec last" — follow the clues | "CrashLoop = revolving door" — keeps starting and crashing | "Events section = crime scene report"'

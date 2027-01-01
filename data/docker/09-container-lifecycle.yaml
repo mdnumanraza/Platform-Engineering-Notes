@@ -1,0 +1,92 @@
+topic: docker
+chapter: "Section 9"
+title: "Container Lifecycle & Process Management"
+page: 9
+
+columns:
+  left:
+    - type: flow
+      label: "Lifecycle States"
+      text: |
+                 docker create
+                        │
+                 ┌──────▼──────┐
+                 │   CREATED   │
+                 └──────┬──────┘
+                docker start │
+                 ┌──────▼──────┐
+                 │   RUNNING   │◄──── docker restart
+                 └──────┬──────┘
+           stop/kill/   │   main process exits
+           process exit │
+                 ┌──────▼──────┐
+                 │   EXITED    │◄──── remains until docker rm
+                 └──────┬──────┘
+                   docker rm │
+                 ┌──────▼──────┐
+                 │   DELETED   │
+                 └─────────────┘
+        Also: PAUSED (docker pause) · RESTARTING (restart loop)
+
+    - type: notes
+      label: "PID 1 — The Main Process"
+      items:
+        - "Container lives and dies with its main process (PID 1)."
+        - "Exit code of container = exit code of PID 1."
+        - "If PID 1 dies, ALL processes in the container die immediately."
+        - "Design containers to have one main process as PID 1."
+        - "PID 1 is responsible for reaping zombie child processes."
+
+    - type: flow
+      label: "exec vs attach (Diagram)"
+      text: |
+        Container process namespace:
+          PID 1: node app.js   ◄── docker attach  (hijacks this)
+          PID 7: bash          ◄── docker exec -it web bash (new)
+
+  right:
+    - type: flow
+      label: "Graceful Shutdown: SIGTERM → SIGKILL"
+      text: |
+        docker stop web
+          │
+          ├─ sends SIGTERM to PID 1
+          ├─ waits --stop-timeout (default 10 seconds)
+          └─ sends SIGKILL if still running
+
+        docker kill web → immediate SIGKILL (no grace period)
+        docker stop -t 30 web → custom timeout (30s)
+
+    - type: notes
+      label: "Signal Handling"
+      items:
+        - "Your app must handle SIGTERM for clean shutdown (flush queues, close DB)."
+        - "Use exec form in CMD/ENTRYPOINT — signals reach app directly: `CMD [\"node\",\"app.js\"]` ← correct"
+        - "`CMD node app.js` ← shell form, signals may not reach app"
+
+    - type: table
+      label: "Exit Codes"
+      headers: ["Code", "Meaning"]
+      rows:
+        - ["`0`", "Clean exit (success)"]
+        - ["`1`", "Application error (generic)"]
+        - ["`2`", "Misuse / invalid arguments"]
+        - ["`125`", "docker run itself failed"]
+        - ["`126`", "Command found but not executable"]
+        - ["`127`", "Command not found in image"]
+        - ["`130`", "SIGINT — Ctrl+C"]
+        - ["`137`", "SIGKILL — OOM or docker kill"]
+        - ["`143`", "SIGTERM — graceful stop"]
+
+    - type: notes
+      label: "Detached vs Interactive"
+      items:
+        - "`-d` detached — container runs in background; get back with `docker attach` or `docker exec`"
+        - "`-it` interactive — allocates TTY; use for shells, REPLs, debugging"
+        - "`--rm` — auto-deletes container on stop (great for one-off tasks)"
+
+footer:
+  label: "Process Rules"
+  items:
+    - "Container = PID 1's lifetime · exit 0 = clean · exit 137 = OOM/kill · exit 143 = SIGTERM"
+    - "Exec form `[\"node\",\"app.js\"]` receives signals directly; shell form `node app.js` does not"

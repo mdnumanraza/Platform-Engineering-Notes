@@ -1,0 +1,65 @@
+topic: ckad
+chapter: "13 · Scheduling"
+title: NodeAffinity
+page: 39
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>NodeAffinity</strong> = flexible nodeSelector with OR logic, operators, and soft preferences"
+        - "<strong>required</strong>DuringSchedulingIgnoredDuringExecution: hard rule — pod stays Pending if no match"
+        - "<strong>preferred</strong>DuringSchedulingIgnoredDuringExecution: soft rule — weighted preference (1-100)"
+        - "IgnoredDuringExecution: existing pods <em>not</em> evicted if node labels change"
+        - "Operators: <code>In</code>, <code>NotIn</code>, <code>Exists</code>, <code>DoesNotExist</code>, <code>Gt</code>, <code>Lt</code>"
+        - "Can combine multiple <code>nodeSelectorTerms</code> — OR between terms, AND within a term"
+
+    - type: table
+      title: Required vs Preferred
+      headers: ["Type", "Fail behaviour", "Weight"]
+      rows:
+        - ["required", "Pod stays Pending", "—"]
+        - ["preferred", "Pod still schedules", "1-100"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "NodeAffinity > nodeSelector: use when you need OR or prefer logic"
+        - "Higher <code>weight</code> = stronger preference for that node"
+        - "Must label node first: <code>kubectl label node worker disktype=ssd</code>"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        spec:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                - matchExpressions:
+                  - key: disktype
+                    operator: In
+                    values: [ssd, nvme]
+              preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 80
+                preference:
+                  matchExpressions:
+                  - key: region
+                    operator: In
+                    values: [us-east-1]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl label node worker-1 disktype=ssd
+            - cmd: kubectl label node worker-1 disktype-
+              comment: remove label
+            - cmd: kubectl get nodes --show-labels
+            - cmd: kubectl describe node worker-1 | grep -A5 Labels
+            - cmd: kubectl get pod POD -o wide
+              comment: verify node placement
+
+footer: '"required = must have" — no match → Pending forever | "preferred = nice to have" — no match → still schedules | "weight = how badly you want it" — 1-100'

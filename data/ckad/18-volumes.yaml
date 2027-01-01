@@ -1,0 +1,82 @@
+topic: ckad
+chapter: "06 · Storage"
+title: Volumes
+page: 18
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Volumes are defined in `spec.volumes[]` and mounted in `spec.containers[].volumeMounts[]` — both must use the same `name`."
+        - "emptyDir: empty temp directory, created when Pod starts, deleted when Pod dies. Good for sharing between containers."
+        - "hostPath: mounts a directory from the host node's filesystem — node-specific, not portable. Use with caution."
+        - "configMap / secret: inject config or secrets as files inside the container."
+        - "persistentVolumeClaim: mount durable storage (survives Pod restarts/deletion)."
+        - "`readOnly: true` on a volumeMount prevents the container from writing to it."
+        - "A volume can be mounted at different paths by different containers in the same Pod."
+
+    - type: table
+      title: Volume Types Quick Reference
+      headers: ["Type", "Lifetime", "Use case"]
+      rows:
+        - ["`emptyDir`", "Pod lifetime", "Temp files, container sharing"]
+        - ["`hostPath`", "Node lifetime", "Node logs, node-specific data"]
+        - ["`configMap`", "ConfigMap lifetime", "Inject config files"]
+        - ["`secret`", "Secret lifetime", "Inject creds as files"]
+        - ["`persistentVolumeClaim`", "PV lifetime", "Durable app data"]
+        - ["`projected`", "Pod lifetime", "Combine SA token + CM + secret"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Volume `name` in `spec.volumes` and `volumeMounts` must match exactly."
+        - "Use `emptyDir` for init-container → app-container data passing."
+        - "Mount a ConfigMap as a file: use `configMap` volume type — each key becomes a file."
+        - "If the exam says 'mount the secret as a file at /etc/creds', use a secret volume (not env var)."
+
+  right:
+    - type: yaml
+      title: Volume YAML Examples
+      text: |
+        spec:
+          containers:
+          - name: app
+            image: nginx
+            volumeMounts:
+            - name: tmp-data       # emptyDir
+              mountPath: /tmp/data
+            - name: config-files   # configMap
+              mountPath: /etc/config
+              readOnly: true
+            - name: secret-vol     # secret
+              mountPath: /etc/creds
+              readOnly: true
+            - name: my-pvc         # PVC
+              mountPath: /data
+
+          volumes:
+          - name: tmp-data
+            emptyDir: {}
+          - name: config-files
+            configMap:
+              name: my-configmap
+          - name: secret-vol
+            secret:
+              secretName: my-secret
+          - name: my-pvc
+            persistentVolumeClaim:
+              claimName: my-pvc
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl describe pod NAME | grep -A5 Volumes"
+            - cmd: "kubectl exec -it POD -- ls /mountpath"
+              comment: "verify mount"
+            - cmd: "kubectl exec -it POD -- df -h"
+              comment: "check mounts"
+            - cmd: "kubectl get pod NAME -o jsonpath='{.spec.volumes}'"
+
+footer: '"emptyDir = whiteboard" → exists only while the pod is alive | "hostPath = borrowing from the host" | "volumes at spec level, mounts at container level" | "PVC = rented storage unit"'

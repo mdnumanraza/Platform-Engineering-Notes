@@ -1,0 +1,78 @@
+topic: ckad
+chapter: "05 · Networking"
+title: Ingress
+page: 14
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Ingress is an L7 (HTTP/HTTPS) router — routes by hostname and/or URL path to backend Services."
+        - "Requires an Ingress Controller to actually work (nginx, traefik, HAProxy). K8s doesn't include one by default."
+        - "Path types: `Prefix` (starts with), `Exact` (exact match), `ImplementationSpecific`."
+        - "TLS termination: add `spec.tls` with a Secret containing `tls.crt` + `tls.key`."
+        - "A single Ingress can route to multiple services via different hosts or paths."
+        - "`ingressClassName` specifies which Ingress Controller to use when multiple are installed."
+
+    - type: table
+      title: Routing Rules
+      headers: ["Rule", "Example", "Routes to"]
+      rows:
+        - ["Host-based", "`app.example.com`", "Service for that host"]
+        - ["Path-based", "`/api`, `/web`", "Different services per path"]
+        - ["Combined", "`api.example.com/v1`", "Host + path together"]
+        - ["Default backend", "No rule match", "Catch-all service"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Always specify `pathType: Prefix` — omitting it causes a validation error in newer K8s."
+        - "If Ingress isn't working, check the Ingress Controller pods in `ingress-nginx` namespace first."
+        - "Test path routing: `curl -H \"Host: app.example.com\" http://<node-ip>`"
+
+  right:
+    - type: yaml
+      title: Ingress YAML
+      text: |
+        apiVersion: networking.k8s.io/v1
+        kind: Ingress
+        metadata:
+          name: my-ingress
+          annotations:
+            nginx.ingress.kubernetes.io/rewrite-target: /
+        spec:
+          ingressClassName: nginx
+          rules:
+          - host: app.example.com
+            http:
+              paths:
+              - path: /api
+                pathType: Prefix
+                backend:
+                  service:
+                    name: api-svc
+                    port:
+                      number: 80
+              - path: /
+                pathType: Prefix
+                backend:
+                  service:
+                    name: web-svc
+                    port:
+                      number: 80
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl get ingress"
+              comment: "list + ADDRESS"
+            - cmd: "kubectl describe ingress NAME"
+              comment: "rules + events"
+            - cmd: "kubectl create ingress NAME --rule=\"host/path=svc:port\""
+            - cmd: "kubectl create ingress NAME --rule=\"app.example.com/=web-svc:80\""
+            - cmd: "kubectl get pods -n ingress-nginx"
+              comment: "controller pods"
+
+footer: '"Ingress = hotel lobby receptionist" → routes guests to right floor | "Needs Ingress Controller = needs a real receptionist" | "pathType: Prefix = starts with"'

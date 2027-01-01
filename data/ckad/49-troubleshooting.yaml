@@ -1,0 +1,56 @@
+topic: ckad
+chapter: "15 · Troubleshooting"
+title: "Pod & Node Troubleshooting"
+page: 49
+
+columns:
+  left:
+    - type: table
+      title: "Pod Status Reference"
+      headers: ["Status", "First Action"]
+      rows:
+        - ["Pending", "describe → Events section"]
+        - ["ImagePullBackOff", "Check image name/tag/creds"]
+        - ["CrashLoopBackOff", "logs --previous"]
+        - ["OOMKilled (137)", "Increase memory limit"]
+        - ["Terminating", "delete --force --grace-period=0"]
+
+    - type: notes
+      title: "Node Troubleshooting — Key Concepts"
+      items:
+        - "Node <strong>NotReady</strong>: kubelet not running, network issue, or resource pressure"
+        - "Node conditions: MemoryPressure, DiskPressure, PIDPressure, NetworkUnavailable"
+        - "<code>cordon</code> = mark node unschedulable (new pods won't land)"
+        - "<code>drain</code> = evict all pods + cordon (safe maintenance)"
+        - "<code>uncordon</code> = re-enable scheduling after maintenance"
+
+  right:
+    - type: commands
+      title: Pod Debug Flow
+      groups:
+        - items:
+            - cmd: kubectl describe pod POD
+              comment: Events section
+            - cmd: kubectl logs POD --previous
+            - cmd: kubectl exec -it POD -- sh
+            - cmd: kubectl debug -it POD --image=busybox --share-processes
+            - cmd: kubectl get events --sort-by=.metadata.creationTimestamp
+            - cmd: kubectl delete pod POD --force --grace-period=0
+
+    - type: commands
+      title: Node Commands
+      groups:
+        - items:
+            - cmd: kubectl get nodes
+              comment: check STATUS
+            - cmd: kubectl describe node worker-1
+              comment: Conditions
+            - cmd: kubectl cordon worker-1
+            - cmd: kubectl drain worker-1 --ignore-daemonsets --delete-emptydir-data
+            - cmd: kubectl uncordon worker-1
+            - cmd: systemctl status kubelet
+              comment: on the node
+            - cmd: journalctl -u kubelet -f
+              comment: kubelet logs
+
+footer: '"cordon = no new pods" — existing pods stay | "drain = evacuate + cordon" — safe for maintenance | "uncordon = re-open node"'

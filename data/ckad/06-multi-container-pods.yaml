@@ -1,0 +1,95 @@
+topic: ckad
+chapter: "02 · Pods"
+title: Multi-Container Pods
+page: 6
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "All containers in a Pod share the same network namespace — same IP, communicate via `localhost`."
+        - "Containers share volumes if both mount the same volume name — but NOT the filesystem by default."
+        - "Sidecar: helper runs alongside main (log shipper, config reloader, proxy)."
+        - "Ambassador: proxy that handles external communication for main (DB connection proxy)."
+        - "Adapter: transforms main's output into a standard format (metrics exporter, log formatter)."
+        - "`READY 1/2` means 2 containers defined, only 1 is ready — one is failing its readiness probe."
+        - "To exec into a specific container: `kubectl exec -it POD -c CONTAINER -- sh`."
+
+    - type: table
+      title: What All Containers Share
+      headers: ["Resource", "Shared?", "Note"]
+      rows:
+        - ["Network namespace", "✅ Yes", "Same IP, use `localhost`"]
+        - ["Ports", "✅ Yes", "Can't reuse same port"]
+        - ["Volumes", "✅ If mounted", "Mount same volume name"]
+        - ["Node", "✅ Always", "Always co-located"]
+        - ["Filesystem", "❌ No", "Each has own layer"]
+        - ["Process namespace", "❌ Default no", "Enable with `shareProcessNamespace: true`"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Containers in the same Pod communicate via `localhost` — not via Service DNS."
+        - "Use `-c CONTAINER_NAME` with logs and exec when there are multiple containers."
+        - "Shared file between containers → use `emptyDir` volume mounted by both."
+        - "List all container names: `kubectl get pod NAME -o jsonpath='{.spec.containers[*].name}'`"
+
+  right:
+    - type: yaml
+      title: Multi-Container YAML
+      text: |
+        spec:
+          containers:
+          - name: main
+            image: my-app:v1
+            volumeMounts:
+            - name: shared-logs
+              mountPath: /var/log/app
+
+          - name: sidecar         # sidecar pattern
+            image: log-shipper:v1
+            volumeMounts:
+            - name: shared-logs   # same volume
+              mountPath: /logs
+
+          volumes:
+          - name: shared-logs
+            emptyDir: {}          # lives as long as Pod
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl logs NAME -c CONTAINER"
+              comment: "specific container"
+            - cmd: "kubectl logs NAME --all-containers=true"
+              comment: "all at once"
+            - cmd: "kubectl exec -it NAME -c CONTAINER -- sh"
+              comment: "exec into one"
+            - cmd: "kubectl describe pod NAME"
+              comment: "all container states"
+            - cmd: "kubectl get pod NAME -o jsonpath='{.spec.containers[*].name}'"
+
+    - type: flow
+      title: The 3 Patterns
+      text: |
+        Sidecar   → helper runs ALONGSIDE main
+                   Use: log shipping, config reload, proxy
+
+        Ambassador → helper PROXIES traffic for main
+                   Use: DB proxy, service mesh
+
+        Adapter   → helper TRANSFORMS main's output
+                   Use: metrics exporter, log formatter
+
+    - type: table
+      title: READY Column Meaning
+      headers: ["READY", "Meaning"]
+      rows:
+        - ["`1/1`", "1 container, 1 ready"]
+        - ["`2/2`", "2 containers, both ready"]
+        - ["`1/2`", "2 containers, only 1 ready (probe failing?)"]
+        - ["`0/2`", "2 containers, neither ready"]
+
+footer: '"Same pod = same house" → shared network | "Sidecar = the assistant" | "Ambassador = the doorman" | "Adapter = the translator" | "emptyDir = temp shared whiteboard"'

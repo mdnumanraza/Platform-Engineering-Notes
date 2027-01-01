@@ -1,0 +1,81 @@
+topic: ckad
+chapter: "05 · Networking"
+title: Services
+page: 13
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "A Service gives a stable IP and DNS name to a dynamic set of Pods selected by label."
+        - "ClusterIP: internal only — reachable inside the cluster. Default type."
+        - "NodePort: exposes service on every node's IP at a static port (30000–32767)."
+        - "LoadBalancer: provisions a cloud load balancer. Only works on cloud providers."
+        - "ExternalName: CNAME alias to an external DNS name — no proxying."
+        - "`port` = service port (what clients connect to). `targetPort` = container port. `nodePort` = node's external port."
+        - "DNS format: `<svc>.<namespace>.svc.cluster.local` — same namespace: just use `<svc>`."
+
+    - type: table
+      title: Service Types
+      headers: ["Type", "Accessible from", "Use case"]
+      rows:
+        - ["`ClusterIP`", "Inside cluster only", "Internal microservices"]
+        - ["`NodePort`", "Node IP + port", "Dev/test external access"]
+        - ["`LoadBalancer`", "Cloud LB public IP", "Production external access"]
+        - ["`ExternalName`", "Returns a CNAME", "External DB, legacy systems"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Fastest way to expose: `kubectl expose deploy NAME --port=80 --target-port=8080 --type=ClusterIP`"
+        - "Test a ClusterIP service: `kubectl run tmp --image=busybox --rm -it --restart=Never -- wget -O- svc-name:80`"
+        - "Check which pods a service targets: `kubectl get endpoints SVC-NAME`"
+
+  right:
+    - type: yaml
+      title: Service YAML
+      text: |
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: my-svc
+        spec:
+          type: ClusterIP         # NodePort | LoadBalancer
+          selector:
+            app: my-app           # matches pod labels
+          ports:
+          - port: 80              # service port (clients use)
+            targetPort: 8080      # container port
+            protocol: TCP
+
+        # NodePort example:
+          type: NodePort
+          ports:
+          - port: 80
+            targetPort: 8080
+            nodePort: 30080       # 30000-32767
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl expose deploy NAME --port=80 --target-port=8080"
+            - cmd: "kubectl create svc clusterip NAME --tcp=80:8080"
+            - cmd: "kubectl get svc"
+              comment: "list services"
+            - cmd: "kubectl describe svc NAME"
+              comment: "selector + endpoints"
+            - cmd: "kubectl get endpoints NAME"
+              comment: "pods behind service"
+            - cmd: "kubectl port-forward svc/NAME 8080:80"
+              comment: "local access"
+
+    - type: notes
+      title: DNS Pattern
+      items:
+        - "Same namespace: `my-svc`"
+        - "Cross-namespace: `my-svc.other-ns`"
+        - "Full FQDN: `my-svc.ns.svc.cluster.local`"
+
+footer: '"Service = stable front door" → pods come and go, service IP stays | "ClusterIP = inside the building only" | "NodePort = fire exit" | "port → targetPort → pod"'

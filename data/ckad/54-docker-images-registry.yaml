@@ -1,0 +1,59 @@
+topic: ckad
+chapter: "17 · Docker"
+title: Docker Images & Registry
+page: 54
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Registry</strong> = server that stores and serves images (like GitHub but for images)"
+        - "<strong>Docker Hub</strong> = default public registry (docker.io)"
+        - "Image name format: registry/namespace/name:tag"
+        - "Omitting registry defaults to docker.io; omitting tag defaults to latest"
+        - "<strong>Tag</strong> = human-readable alias for a specific image SHA. latest is not special — just the most recently pushed"
+        - "<strong>Digest</strong> = immutable SHA of exact image content (sha256:abc...)"
+        - "<strong>CMD vs ENTRYPOINT</strong>: ENTRYPOINT is the fixed command; CMD provides default args (overridable at docker run time)"
+        - "<strong>ENV</strong>: set env vars baked into image. <strong>ARG</strong>: build-time only, not visible in final image"
+    - type: table
+      title: Key Dockerfile Instructions
+      headers: ["Instruction", "Purpose"]
+      rows:
+        - ["FROM", "Base image"]
+        - ["RUN", "Execute command, creates layer"]
+        - ["COPY", "Copy files from host into image"]
+        - ["ADD", "Like COPY + auto-extract tarballs"]
+        - ["ENV", "Set environment variable"]
+        - ["ARG", "Build-time variable (not persisted)"]
+        - ["EXPOSE", "Document port (doesn't publish)"]
+        - ["ENTRYPOINT", "Fixed executable"]
+        - ["CMD", "Default args (overridable)"]
+        - ["WORKDIR", "Set working directory"]
+        - ["USER", "Run as this user"]
+  right:
+    - type: commands
+      title: Registry Commands
+      groups:
+        - items:
+            - cmd: "docker login"
+              comment: "login to Docker Hub"
+            - cmd: "docker pull nginx:1.25"
+            - cmd: "docker tag myapp:v1 myuser/myapp:v1"
+            - cmd: "docker push myuser/myapp:v1"
+            - cmd: "docker pull gcr.io/project/image:tag"
+              comment: "GCR"
+            - cmd: "docker image history myapp:v1"
+              comment: "see layers"
+            - cmd: "docker image inspect nginx:latest"
+            - cmd: "docker save myapp:v1 | gzip > myapp.tar.gz"
+            - cmd: "docker load < myapp.tar.gz"
+    - type: tips
+      title: "CKAD / Best Practices"
+      items:
+        - "Use <strong>non-root USER</strong> in Dockerfile for security (required by restricted PSA)"
+        - "Use <strong>multi-stage builds</strong> to keep final image minimal"
+        - "Add .dockerignore to exclude node_modules, .git, etc."
+        - "Pin base image versions — never rely on latest in production"
+        - "K8s pulls images using imagePullPolicy: Always, IfNotPresent, Never"
+        - "imagePullSecrets in pod spec for private registry auth"
+footer: '"ENTRYPOINT = the job" — what the container does | "CMD = the shift briefing" — default args, overridable | "ARG disappears after build" — not in final image env'

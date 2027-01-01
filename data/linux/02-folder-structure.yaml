@@ -1,0 +1,91 @@
+topic: Linux
+chapter: "02 · Folder Structure"
+title: "Linux Filesystem Hierarchy (FHS)"
+page: 2
+
+columns:
+  left:
+    - type: table
+      label: "Important System Directories"
+      icon: "🗂"
+      headers: ["Directory", "Description"]
+      rows:
+        - ["<code>/</code>", "Root — everything branches from here"]
+        - ["<code>/boot</code>", "Boot files (kernel, grub) — not in containers"]
+        - ["<code>/usr</code>", "User-installed apps & libraries (read-only)"]
+        - ["<code>/var</code>", "Logs, caches, temp files (changes frequently)"]
+        - ["<code>/etc</code>", "ALL system config files (never executables)"]
+
+    - type: table
+      label: "User & App Directories"
+      icon: "👤"
+      headers: ["Directory", "Description"]
+      rows:
+        - ["<code>/home</code>", "User home dirs — /home/alice, /home/bob"]
+        - ["<code>/root</code>", "Home directory for the root user"]
+        - ["<code>/opt</code>", "Optional 3rd-party software installs"]
+        - ["<code>/srv</code>", "Data for services (web servers, rarely used)"]
+
+    - type: table
+      label: "Temporary & Virtual Directories"
+      icon: "⚡"
+      headers: ["Directory", "Description"]
+      rows:
+        - ["<code>/tmp</code>", "Temp files — cleared on reboot"]
+        - ["<code>/run</code>", "Runtime data for current processes"]
+        - ["<code>/proc</code>", "Virtual FS — process & system info"]
+        - ["<code>/sys</code>", "Virtual FS — hardware & kernel info"]
+        - ["<code>/dev</code>", "Device files (/dev/null, /dev/sda)"]
+
+  right:
+    - type: table
+      label: "Symbolic Links (Shortcuts)"
+      icon: "🔗"
+      headers: ["Link", "Points To", "Purpose"]
+      rows:
+        - ["<code>/bin</code>", "<code>/usr/bin</code>", "Essential user binaries (ls, cp, mv)"]
+        - ["<code>/sbin</code>", "<code>/usr/sbin</code>", "Admin binaries (fsck, mount)"]
+        - ["<code>/lib</code>", "<code>/usr/lib</code>", "Shared libraries & kernel modules"]
+
+    - type: table
+      label: "Mount Points"
+      icon: "💾"
+      headers: ["Directory", "Description"]
+      rows:
+        - ["<code>/mnt</code>", "Temporary mount point for external filesystems"]
+        - ["<code>/media</code>", "Mount point for removable media (USB, CDs)"]
+        - ["<code>/data</code>", "Mounted volume (e.g., from Docker bind mount)"]
+
+    - type: flow
+      label: "Quick Visual Map"
+      icon: "🗺"
+      content: |
+        /
+        ├── etc/     → config files
+        ├── var/     → logs & caches
+        ├── home/    → user homes
+        ├── usr/     → installed programs
+        ├── bin/     → (→ /usr/bin) commands
+        ├── tmp/     → temp (clears on reboot)
+        ├── proc/    → kernel window (virtual)
+        ├── dev/     → hardware devices
+        ├── opt/     → 3rd-party software
+        └── root/    → root user's home
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "Config broken? Check <code>/etc/</code> first — all configs live there."
+        - "Disk full? Start hunting in <code>/var/log/</code> — logs grow fast."
+        - "Find biggest dirs:"
+        - cmd: "du -sh /var/* | sort -rh | head -10"
+        - "<code>/proc/cpuinfo</code> shows CPU info, <code>/proc/meminfo</code> shows RAM — no command needed."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>/etc</strong> = edit these configs"
+    - "<strong>/var</strong> = variable (always changing)"
+    - "<strong>/proc</strong> = process window to kernel"
+    - "<strong>/dev</strong> = devices as files"

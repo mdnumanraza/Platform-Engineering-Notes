@@ -1,0 +1,93 @@
+topic: docker
+chapter: "Section 7"
+title: "Docker Networking"
+page: 7
+
+columns:
+  left:
+    - type: table
+      label: "Network Drivers"
+      headers: ["Driver", "Description", "Use Case"]
+      rows:
+        - ["`bridge`", "Private network on host", "Default; container-to-container"]
+        - ["`host`", "Shares host network namespace", "High perf, no port mapping"]
+        - ["`none`", "No network", "Fully isolated container"]
+        - ["`overlay`", "Multi-host (Swarm)", "Out of scope here"]
+
+    - type: notes
+      label: "Default vs User-Defined Bridge"
+      items:
+        - "Default bridge (`docker0`): containers reach each other by IP only — no DNS."
+        - "User-defined bridge: automatic DNS — containers reach each other by container name."
+        - "Always use user-defined bridge for multi-container apps."
+        - "Containers on different networks cannot communicate directly."
+
+    - type: notes
+      label: "EXPOSE vs -p"
+      items:
+        - "`EXPOSE 80` in Dockerfile = documentation only. Zero effect on host."
+        - "`-p 8080:80` at runtime = maps host port 8080 → container port 80."
+        - "`-P` = auto-map all EXPOSE'd ports to random host ports."
+
+    - type: commands
+      label: "Network Commands"
+      groups:
+        - items:
+            - cmd: "docker network create mynet"
+            - cmd: "docker network ls"
+            - cmd: "docker network inspect mynet"
+            - cmd: "docker network connect mynet container1"
+            - cmd: "docker network disconnect mynet container1"
+            - cmd: "docker network rm mynet"
+            - cmd: "docker network prune"
+              comment: "remove unused networks"
+
+  right:
+    - type: commands
+      label: "Two Containers on User-Defined Network"
+      groups:
+        - title: "Step 1: Create network"
+          items:
+            - cmd: "docker network create appnet"
+        - title: "Step 2: Start database"
+          items:
+            - cmd: "docker run -d --name db --network appnet -e POSTGRES_PASSWORD=secret postgres:15"
+        - title: "Step 3: Start app — reaches 'db' by NAME"
+          items:
+            - cmd: "docker run -d --name api --network appnet -p 8080:3000 -e DB_HOST=db -e DB_PORT=5432 myapp:v1"
+
+    - type: notes
+      label: "App Binding Warning"
+      items:
+        - "App must bind to `0.0.0.0`, not `127.0.0.1`."
+        - "If your app listens on `127.0.0.1`, it is reachable only from within the same container — not from other containers through Docker networking."
+
+    - type: flow
+      label: "Network Diagram"
+      text: |
+        Host
+         ├── docker0 (default bridge) — 172.17.0.0/16
+         │     ├── container A: 172.17.0.2
+         │     └── container B: 172.17.0.3  (IP-only, no DNS)
+         │
+         └── appnet (user-defined) — 172.18.0.0/16
+               ├── db:  172.18.0.2  ← reachable as "db"
+               └── api: 172.18.0.3  ← reachable as "api"
+                     │
+                     └── -p 8080:3000 → host port 8080
+
+    - type: commands
+      label: "Inspect Networking"
+      groups:
+        - items:
+            - cmd: "docker network inspect appnet"
+              comment: "see IPs, containers"
+            - cmd: "docker inspect api | grep -A20 '\"NetworkSettings\"'"
+            - cmd: "docker exec api ping db"
+              comment: "test connectivity"
+
+footer:
+  label: "Networking Rules"
+  items:
+    - "EXPOSE = docs only · -p = real port mapping · user-defined bridge = DNS by container name"
+    - "App on 127.0.0.1 = unreachable from other containers · App on 0.0.0.0 = reachable"

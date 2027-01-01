@@ -1,0 +1,114 @@
+topic: Linux
+chapter: "10 · Networking"
+title: "Networking Commands & Connectivity"
+page: 10
+
+columns:
+  left:
+    - type: notes
+      label: "Key Concepts"
+      icon: "📋"
+      items:
+        - "<strong>ip a</strong> (or <code>ip addr</code>) is the modern replacement for <code>ifconfig</code> — always prefer it."
+        - "<strong>ss</strong> is the modern replacement for <code>netstat</code> — faster and more detailed."
+        - "<strong>curl</strong> = fetches content (test APIs, check HTTP responses)."
+        - "<strong>wget</strong> = downloads files to disk."
+        - "<strong>ping</strong> sends ICMP echo requests to test if a host is reachable."
+        - "<strong>DNS</strong> (Domain Name System) translates hostnames to IP addresses. <code>nslookup</code> or <code>dig</code> test it."
+
+    - type: commands
+      label: "Core Networking Commands"
+      icon: "🌐"
+      groups:
+        - title: "Interfaces & IPs"
+          items:
+            - cmd: "ip a"
+              comment: "show all interfaces and IP addresses"
+            - cmd: "ip link show"
+              comment: "show network interfaces (up/down)"
+            - cmd: "ip route show"
+              comment: "show routing table"
+            - cmd: "ifconfig"
+              comment: "deprecated — use ip a"
+        - title: "Connectivity"
+          items:
+            - cmd: "ping google.com"
+              comment: "test if host is reachable"
+            - cmd: "ping -c 4 google.com"
+              comment: "send exactly 4 packets"
+            - cmd: "traceroute google.com"
+              comment: "trace path (hops) to destination"
+        - title: "DNS"
+          items:
+            - cmd: "nslookup example.com"
+              comment: "resolve domain to IP"
+            - cmd: "dig example.com"
+              comment: "detailed DNS lookup"
+            - cmd: "cat /etc/resolv.conf"
+              comment: "show configured DNS servers"
+
+  right:
+    - type: commands
+      label: "Ports & Connections"
+      icon: "🔌"
+      groups:
+        - items:
+            - cmd: "ss -tulnp"
+              comment: "listening ports with process names"
+            - cmd: "ss -s"
+              comment: "socket statistics summary"
+            - cmd: "netstat -tulnp"
+              comment: "alternative (older systems)"
+            - cmd: "ss -tlnp | grep :80"
+              comment: "find what uses port 80"
+
+    - type: commands
+      label: "HTTP — curl & wget"
+      icon: "🌍"
+      groups:
+        - title: "curl"
+          items:
+            - cmd: "curl https://example.com"
+              comment: "fetch webpage content"
+            - cmd: "curl -I https://example.com"
+              comment: "headers only (check HTTP status)"
+            - cmd: "curl -o file.zip https://url/file.zip"
+              comment: "download and save to file"
+            - cmd: "curl -X POST -d 'data' https://api/endpoint"
+              comment: "POST request"
+        - title: "wget"
+          items:
+            - cmd: "wget https://example.com/file.zip"
+              comment: "download file to disk"
+            - cmd: "wget -O output.zip https://url/file.zip"
+              comment: "download with custom filename"
+
+    - type: table
+      label: "ss / netstat Flags"
+      icon: "🗂"
+      headers: ["Flag", "Meaning"]
+      rows:
+        - ["-t", "TCP connections"]
+        - ["-u", "UDP connections"]
+        - ["-l", "Listening sockets only"]
+        - ["-n", "Show numbers (no DNS lookup)"]
+        - ["-p", "Show process name/PID"]
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "Quick check if a web service is responding:"
+        - cmd: "curl -I http://localhost:8080"
+        - "Find what process owns a port:"
+        - cmd: "ss -tlnp | grep :443"
+        - "Test DNS from a specific server:"
+        - cmd: "dig @8.8.8.8 example.com"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>ip a</strong> = modern ifconfig | <strong>ss</strong> = modern netstat"
+    - "<strong>curl</strong> = fetch/test | <strong>wget</strong> = download to disk"
+    - "<strong>ping</strong> = reachable? | <strong>traceroute</strong> = which path?"
+    - "<strong>-tulnp</strong> = TCP UDP Listening Numeric Process"

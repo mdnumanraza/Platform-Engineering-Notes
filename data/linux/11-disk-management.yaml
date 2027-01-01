@@ -1,0 +1,111 @@
+topic: Linux
+chapter: "11 · Disk Management"
+title: "Partitions, Mount, LVM & Swap"
+page: 11
+
+columns:
+  left:
+    - type: notes
+      label: "Key Concepts"
+      icon: "📋"
+      items:
+        - "<strong>Block device</strong> — a storage device accessed in fixed-size blocks (e.g., <code>/dev/sda</code>)."
+        - "<strong>Partition</strong> — a logical division of a disk (<code>/dev/sda1</code>, <code>/dev/sda2</code>)."
+        - "<strong>Filesystem</strong> — how data is organized on a partition (<code>ext4</code>, <code>xfs</code>)."
+        - "<strong>Mount</strong> — attaching a formatted partition to a directory so it becomes accessible."
+        - "<strong>LVM</strong> (Logical Volume Manager) — flexible layer above physical disks; resize volumes without repartitioning."
+        - "<strong>Swap</strong> — disk space used as overflow RAM. When RAM is full, inactive pages move to swap."
+        - "Always run <code>lsblk</code> first to see what disks exist before doing anything."
+
+    - type: commands
+      label: "View Disk Info"
+      icon: "👁"
+      groups:
+        - items:
+            - cmd: "lsblk"
+              comment: "list all block devices (tree view)"
+            - cmd: "fdisk -l"
+              comment: "list all partitions in detail"
+            - cmd: "blkid"
+              comment: "show UUID and filesystem type"
+            - cmd: "df -h"
+              comment: "disk space by mounted filesystem"
+            - cmd: "du -sh /var/log"
+              comment: "size of a specific directory"
+
+    - type: commands
+      label: "Partition & Format"
+      icon: "✂"
+      groups:
+        - items:
+            - cmd: "fdisk /dev/sdb"
+              comment: "interactive partition (n=new, w=write)"
+            - cmd: "parted /dev/sdb"
+              comment: "GPT disk alternative to fdisk"
+            - cmd: "mkfs.ext4 /dev/sdb1"
+              comment: "format partition as ext4"
+            - cmd: "mkfs.xfs /dev/sdb1"
+              comment: "format partition as XFS"
+
+  right:
+    - type: commands
+      label: "Mount & Unmount"
+      icon: "🔗"
+      groups:
+        - items:
+            - cmd: "mount /dev/sdb1 /mnt"
+              comment: "mount partition at /mnt"
+            - cmd: "umount /mnt"
+              comment: "unmount partition"
+            - cmd: "mount -o remount,rw /mnt"
+              comment: "remount as read-write"
+            - cmd: "sudo mkdir /data && sudo mount /dev/sdb1 /data"
+              comment: "create mount point then mount"
+
+    - type: commands
+      label: "LVM — Logical Volume Manager"
+      icon: "📦"
+      groups:
+        - items:
+            - cmd: "pvcreate /dev/sdb"
+              comment: "create physical volume"
+            - cmd: "vgcreate vg_data /dev/sdb"
+              comment: "create volume group"
+            - cmd: "lvcreate -L 10G -n lv_app vg_data"
+              comment: "create 10G logical volume"
+            - cmd: "mkfs.ext4 /dev/vg_data/lv_app"
+              comment: "format the logical volume"
+            - cmd: "mount /dev/vg_data/lv_app /app"
+              comment: "mount it"
+
+    - type: commands
+      label: "Swap Management"
+      icon: "🔄"
+      groups:
+        - items:
+            - cmd: "mkswap /dev/sdb2"
+              comment: "create swap partition"
+            - cmd: "swapon /dev/sdb2"
+              comment: "enable swap"
+            - cmd: "swapoff /dev/sdb2"
+              comment: "disable swap"
+            - cmd: "free -h"
+              comment: "verify swap is active"
+
+    - type: table
+      label: "When to Use fdisk vs mount"
+      icon: "🗂"
+      headers: ["Situation", "Command(s)"]
+      rows:
+        - ["View all disks", "<code>lsblk</code>"]
+        - ["Brand new disk — partition it", "<code>fdisk</code>"]
+        - ["Partition exists — make accessible", "<code>mount</code>"]
+        - ["Full new disk setup", "<code>fdisk + mkfs + mount</code>"]
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>fdisk</strong> = partition | <strong>mkfs</strong> = format | <strong>mount</strong> = attach"
+    - "<strong>lsblk</strong> = always check first before touching disks"
+    - "<strong>LVM</strong> = flexible layer: PV → VG → LV → format → mount"
+    - "<strong>Swap</strong> = overflow RAM on disk (slow but prevents OOM crashes)"

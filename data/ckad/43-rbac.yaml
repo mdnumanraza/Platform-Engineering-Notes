@@ -1,0 +1,64 @@
+topic: ckad
+chapter: "08 · Security"
+title: RBAC
+page: 43
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "4 objects: <strong>Role</strong>, <strong>ClusterRole</strong>, <strong>RoleBinding</strong>, <strong>ClusterRoleBinding</strong>"
+        - "<code>Role</code> = namespace-scoped rules; <code>ClusterRole</code> = cluster-wide"
+        - "<code>RoleBinding</code> can bind a <strong>ClusterRole</strong> to a namespace — common pattern"
+        - "Subjects: <code>User</code>, <code>Group</code>, <code>ServiceAccount</code>"
+        - "Verbs: <code>get</code> <code>list</code> <code>watch</code> <code>create</code> <code>update</code> <code>patch</code> <code>delete</code>"
+        - "apiGroups: <code>\"\"</code> = core; <code>apps</code> for deployments; <code>batch</code> for jobs"
+
+    - type: table
+      title: Scope Reference
+      headers: ["Object", "Scope", "Binds"]
+      rows:
+        - ["Role", "Namespace", "Role"]
+        - ["ClusterRole", "Cluster", "ClusterRole"]
+        - ["RoleBinding", "Namespace", "Role or ClusterRole"]
+        - ["ClusterRoleBinding", "Cluster", "ClusterRole only"]
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: Role
+        metadata:
+          name: pod-reader
+          namespace: default
+        rules:
+        - apiGroups: [""]
+          resources: ["pods","pods/log"]
+          verbs: ["get","list","watch"]
+        ---
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata:
+          name: read-pods
+        subjects:
+        - kind: User
+          name: dev-user
+          apiGroup: rbac.authorization.k8s.io
+        roleRef:
+          kind: Role
+          name: pod-reader
+          apiGroup: rbac.authorization.k8s.io
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl create role pod-reader --verb=get,list --resource=pods
+            - cmd: kubectl create rolebinding dev-rb --role=pod-reader --user=dev-user
+            - cmd: kubectl create clusterrole viewer --verb=get,list --resource=pods,svc
+            - cmd: kubectl auth can-i get pods --as=dev-user -n dev
+            - cmd: kubectl get role,rolebinding,clusterrole,clusterrolebinding
+
+footer: '"Role = rulebook" — defines allowed actions on resources | "Binding = badge" — gives the rulebook to a user/SA | "Cluster prefix = cluster-wide" — no namespace restriction'

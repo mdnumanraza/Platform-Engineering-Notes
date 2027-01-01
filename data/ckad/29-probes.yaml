@@ -1,0 +1,59 @@
+topic: ckad
+chapter: "10 · Workload Config"
+title: Probes
+page: 29
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Liveness</strong>: is container alive? — kills & restarts if fails"
+        - "<strong>Readiness</strong>: ready to serve traffic? — removes from Service endpoints if fails (not restarted)"
+        - "<strong>Startup</strong>: slow-starting app — disables liveness/readiness until passes"
+        - "Methods: <code>httpGet</code>, <code>tcpSocket</code>, <code>exec</code> (command)"
+        - "<code>initialDelaySeconds</code>: wait before first probe"
+        - "<code>periodSeconds</code>: how often to probe"
+        - "<code>failureThreshold</code>: how many failures before action"
+
+    - type: table
+      title: Probe Types Summary
+      headers: ["Probe", "Fails →", "Recovery"]
+      rows:
+        - ["Liveness", "Container killed", "Container restart"]
+        - ["Readiness", "Removed from LB", "No restart, waits"]
+        - ["Startup", "Container killed", "Restart (like liveness)"]
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 20
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          failureThreshold: 30  # 30x10s=300s max startup
+          periodSeconds: 10
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl describe pod POD | grep -A10 Liveness
+            - cmd: kubectl describe pod POD | grep -A10 Readiness
+            - cmd: kubectl get events | grep probe
+
+footer: '"Liveness = heartbeat" — dead? restart | "Readiness = open sign" — closed? no customers (traffic) | "Startup = door unlocked" — before this, liveness/readiness suspended'

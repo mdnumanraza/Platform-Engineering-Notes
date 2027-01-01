@@ -1,0 +1,74 @@
+topic: ckad
+chapter: "05 · Networking"
+title: CoreDNS
+page: 17
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "CoreDNS is the cluster DNS server — it runs as a Deployment in `kube-system` with a ClusterIP Service."
+        - "Every pod's `/etc/resolv.conf` points to the CoreDNS service IP (default `10.96.0.10`)."
+        - "Config lives in a ConfigMap named `coredns` in `kube-system` — edit it to change DNS behaviour."
+        - "The Corefile uses plugins: `kubernetes` (cluster DNS), `forward` (upstream), `cache`, `log`, `errors`."
+        - "CoreDNS listens on port 53 (UDP and TCP)."
+        - "If DNS breaks, check: CoreDNS pods running? ConfigMap valid? NetworkPolicy blocking port 53?"
+
+    - type: flow
+      title: DNS Resolution Flow
+      text: |
+        Pod queries DNS
+          → /etc/resolv.conf → CoreDNS ClusterIP
+          → CoreDNS checks:
+              kubernetes plugin → cluster services/pods
+              forward plugin → upstream (8.8.8.8) for external
+          → Returns IP to pod
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "DNS broken? First check CoreDNS pods: `kubectl get pods -n kube-system -l k8s-app=kube-dns`"
+        - "Check CoreDNS logs: `kubectl logs -n kube-system -l k8s-app=kube-dns`"
+        - "To add a custom DNS entry, edit the `coredns` ConfigMap — add a `hosts` block."
+        - "After editing the ConfigMap, delete CoreDNS pods to reload the config."
+
+  right:
+    - type: yaml
+      title: "Corefile (ConfigMap data)"
+      text: |
+        # kubectl edit cm coredns -n kube-system
+        .:53 {
+            errors                    # log errors
+            health                    # /health endpoint
+            ready                     # /ready endpoint
+            kubernetes cluster.local \
+              in-addr.arpa ip6.arpa {
+                pods insecure          # enable pod DNS
+                fallthrough ...
+            }
+            forward . /etc/resolv.conf # upstream DNS
+            cache 30                   # 30s TTL cache
+            loop
+            reload                     # auto-reload config
+            loadbalance
+        }
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - title: Check CoreDNS health
+          items:
+            - cmd: "kubectl get pods -n kube-system -l k8s-app=kube-dns"
+            - cmd: "kubectl get svc kube-dns -n kube-system"
+              comment: "cluster DNS IP"
+            - cmd: "kubectl logs -n kube-system deploy/coredns"
+        - title: Edit config
+          items:
+            - cmd: "kubectl edit cm coredns -n kube-system"
+            - cmd: "kubectl rollout restart deploy/coredns -n kube-system"
+        - title: Test from pod
+          items:
+            - cmd: "kubectl run tmp --image=busybox --rm -it --restart=Never -- nslookup kubernetes.default.svc.cluster.local"
+
+footer: '"CoreDNS = the cluster phonebook" | "Corefile = DNS routing rules" | "forward = pass unknown queries upstream" | "edit cm → delete pods to reload"'

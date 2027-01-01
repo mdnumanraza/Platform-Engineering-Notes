@@ -1,0 +1,79 @@
+topic: ckad
+chapter: "04 · Deployments"
+title: Rolling Updates
+page: 11
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "maxSurge: max number of pods above desired replicas during update. Default: 25% (rounds up)."
+        - "maxUnavailable: max number of pods below desired replicas during update. Default: 25% (rounds down)."
+        - "Both can be an integer (e.g. `1`) or a percentage (e.g. `25%`)."
+        - "Set `maxUnavailable: 0` + `maxSurge: 1` for zero-downtime — always at least N pods running."
+        - "A rollout is triggered by any change to `spec.template` (image, env, resources, etc.)."
+        - "Use `kubectl rollout pause` to stop mid-rollout; `kubectl rollout resume` to continue."
+        - "`minReadySeconds`: how long a new pod must be Ready before it's considered available (default 0)."
+
+    - type: flow
+      title: "Rolling Update Flow (replicas=4)"
+      text: |
+        Start:    [v1][v1][v1][v1]  → 4 running
+        Step 1:   [v1][v1][v1][v2]  → 1 new, 3 old
+        Step 2:   [v1][v1][v2][v2]  → 2+2
+        Step 3:   [v1][v2][v2][v2]  → 1 old, 3 new
+        Done:     [v2][v2][v2][v2]  → all new
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Always watch rollout progress after an update: `kubectl rollout status deploy NAME`"
+        - "If a rollout hangs, check new pod events — likely an image pull error or bad config."
+        - "Use `kubectl rollout pause` to do a canary check mid-rollout."
+
+  right:
+    - type: yaml
+      title: Strategy YAML
+      text: |
+        spec:
+          replicas: 4
+          minReadySeconds: 5     # wait 5s before next
+          strategy:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 1        # up to 5 pods total
+              maxUnavailable: 0  # never drop below 4
+
+        # Trigger update by changing image:
+        kubectl set image deploy/NAME \
+          CONTAINER=nginx:1.26
+
+        # Or edit spec.template.spec.containers[].image
+
+    - type: table
+      title: maxSurge + maxUnavailable Examples
+      headers: ["maxSurge", "maxUnavailable", "Effect"]
+      rows:
+        - ["`25%`", "`25%`", "Default — balanced speed/safety"]
+        - ["`1`", "`0`", "Zero downtime — slow but safe"]
+        - ["`0`", "`1`", "No extra capacity — kills 1 then adds 1"]
+        - ["`100%`", "`100%`", "Fast — replaces all at once"]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl set image deploy/NAME app=nginx:1.26"
+            - cmd: "kubectl rollout status deploy NAME"
+              comment: "watch progress"
+            - cmd: "kubectl rollout pause deploy NAME"
+              comment: "stop mid-rollout"
+            - cmd: "kubectl rollout resume deploy NAME"
+              comment: "continue"
+            - cmd: "kubectl get rs"
+              comment: "watch old/new RS counts"
+            - cmd: "kubectl get pods -w"
+              comment: "watch pod creation"
+
+footer: '"maxSurge = overtime workers" → extra pods above desired | "maxUnavailable = how many can be off duty" | "0 unavailable = zero downtime guarantee" | "pause = canary mid-flight"'

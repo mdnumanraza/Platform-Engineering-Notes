@@ -1,0 +1,71 @@
+topic: ckad
+chapter: "12 · Workloads"
+title: DaemonSet Deep Dive
+page: 58
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>DaemonSet</strong> = exactly one pod per node. When a node joins the cluster, the pod is automatically placed there. When the node is removed, the pod is garbage collected"
+        - "No replicas field — count is always equal to the number of matching nodes"
+        - "Use cases: <strong>log collectors</strong> (Fluentd, Filebeat), <strong>monitoring agents</strong> (node-exporter), <strong>network plugins</strong> (Calico, Cilium), <strong>storage daemons</strong> (Ceph)"
+        - "Control-plane nodes are excluded by default because they have a NoSchedule taint. Add a matching <strong>toleration</strong> to also run on them"
+        - "<strong>Update strategies</strong>: RollingUpdate (replace one node at a time) or OnDelete (only update when pod is manually deleted)"
+        - "minReadySeconds: wait N seconds after a pod is Ready before marking update step as done"
+        - "Use nodeSelector or nodeAffinity to target only a subset of nodes (e.g., only GPU nodes)"
+    - type: table
+      title: DaemonSet vs Deployment
+      headers: ["Feature", "DaemonSet", "Deployment"]
+      rows:
+        - ["Pod count", "1 per node", "Fixed replicas"]
+        - ["replicas field", "No", "Yes"]
+        - ["Scheduling", "Auto per node", "Scheduler places"]
+        - ["Use case", "Node-level agents", "Stateless apps"]
+  right:
+    - type: yaml
+      title: Full YAML with toleration + nodeSelector
+      text: |
+        apiVersion: apps/v1
+        kind: DaemonSet
+        metadata:
+          name: node-exporter
+          namespace: monitoring
+        spec:
+          updateStrategy:
+            type: RollingUpdate
+          selector:
+            matchLabels:
+              app: node-exporter
+          template:
+            metadata:
+              labels:
+                app: node-exporter
+            spec:
+              nodeSelector:
+                kubernetes.io/os: linux
+              tolerations:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: Exists
+                  effect: NoSchedule
+              containers:
+                - name: node-exporter
+                  image: prom/node-exporter:v1.6
+                  resources:
+                    requests:
+                      cpu: 100m
+                      memory: 30Mi
+                  ports:
+                    - containerPort: 9100
+                      hostPort: 9100
+    - type: commands
+      title: Commands
+      groups:
+        - items:
+            - cmd: "kubectl get ds -n monitoring"
+            - cmd: "kubectl describe ds node-exporter -n monitoring"
+            - cmd: "kubectl rollout status ds/node-exporter -n monitoring"
+            - cmd: "kubectl rollout restart ds/node-exporter"
+            - cmd: "kubectl get pods -l app=node-exporter -o wide"
+              comment: "one per node?"
+footer: '"DaemonSet = security guard on every floor" — one per node, always present | "OnDelete = manual rotation" — you control when each node updates | "hostPort = expose on node IP" — common for monitoring scrapers'

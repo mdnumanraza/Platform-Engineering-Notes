@@ -1,0 +1,62 @@
+topic: ckad
+chapter: "06 · Storage"
+title: PersistentVolumeClaims
+page: 20
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>PVC</strong> is a user request for storage — kubernetes binds it to a matching PV"
+        - "Pod references the PVC, never the PV directly"
+        - "PVC must be in the <strong>same namespace</strong> as the pod"
+        - "Status: <strong>Pending</strong> (no match) → <strong>Bound</strong> (matched to PV)"
+        - "Matching criteria: accessMode + storageClass + sufficient capacity"
+        - "With <strong>dynamic provisioning</strong>: StorageClass auto-creates a PV for the PVC"
+        - "Deleting PVC: PV behavior depends on reclaimPolicy"
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "CKAD flow: create PVC → reference in pod <code>volumes</code> → mount at path"
+        - "<code>storageClassName: \"\"</code> = static bind (no SC, find existing PV)"
+        - "<code>kubectl get pvc</code> — check STATUS is Bound before deploying pod"
+        - "PVC stays until explicitly deleted, even after pod dies"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        metadata:
+          name: my-pvc
+          namespace: default
+        spec:
+          accessModes: [ReadWriteOnce]
+          storageClassName: standard
+          resources:
+            requests:
+              storage: 500Mi
+        --- pod using the PVC ---
+        volumes:
+          - name: data
+            persistentVolumeClaim:
+              claimName: my-pvc
+        containers:
+          - volumeMounts:
+            - name: data
+              mountPath: /data
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl get pvc
+              comment: STATUS must be Bound
+            - cmd: kubectl describe pvc my-pvc
+            - cmd: kubectl get pv,pvc -A
+            - cmd: kubectl delete pvc my-pvc
+
+footer: '"PVC = parking ticket request" — you ask, K8s finds a matching spot | "Pod → PVC → PV" — three-layer chain, middle layer is the glue'

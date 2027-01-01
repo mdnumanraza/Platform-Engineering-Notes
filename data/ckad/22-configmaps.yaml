@@ -1,0 +1,62 @@
+topic: ckad
+chapter: "07 · Config & Secrets"
+title: ConfigMaps
+page: 22
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>ConfigMap</strong> stores non-sensitive key-value config data"
+        - "Decouples config from container image — change config without rebuilding image"
+        - "Three consumption methods: <strong>env var</strong>, <strong>envFrom</strong>, <strong>volume mount</strong>"
+        - "Volume mounts: each key becomes a <strong>file</strong> in the mount path"
+        - "Env vars do NOT auto-refresh — need pod restart to pick up changes"
+        - "Volume mounts <strong>do refresh</strong> (with a short delay ~1min)"
+        - "Max size: <strong>1MiB</strong> per ConfigMap"
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Know all 3 patterns: single key <code>valueFrom</code>, bulk <code>envFrom</code>, volume"
+        - "Imperative: <code>kubectl create cm NAME --from-literal=KEY=VAL</code>"
+        - "From file: <code>--from-file=config.json</code> — key = filename"
+        - "<code>--from-env-file=.env</code> for bulk KEY=VALUE file"
+
+  right:
+    - type: yaml
+      title: "YAML — Create & Consume"
+      text: |
+        apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: app-config
+        data:
+          LOG_LEVEL: debug
+          DB_HOST: postgres.default.svc
+        --- in pod spec ---
+        envFrom:
+          - configMapRef:
+              name: app-config
+        env:
+          - name: LOG_LEVEL
+            valueFrom:
+              configMapKeyRef:
+                name: app-config
+                key: LOG_LEVEL
+        volumes:
+          - name: cfg
+            configMap:
+              name: app-config
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl create cm app-config --from-literal=LOG_LEVEL=debug
+            - cmd: kubectl create cm app-config --from-file=config.json
+            - cmd: kubectl get cm app-config -o yaml
+            - cmd: kubectl edit cm app-config
+
+footer: '"CM = envelope of settings" — pod opens it to read config | "envFrom = dump all keys" — easy but less selective | "volume = hot-reload" — env vars need restart, volume files refresh'

@@ -1,0 +1,72 @@
+topic: ckad
+chapter: "08 · Security"
+title: Admission Controllers Deep Dive
+page: 60
+columns:
+  left:
+    - type: notes
+      title: What & Why
+      items:
+        - "Admission controllers are <strong>plugins in the API Server</strong> that intercept API requests after authentication and authorization but <strong>before the object is persisted to etcd</strong>"
+        - "Think of them as airport security — your boarding pass (auth) is valid, but security (admission) still checks your bag"
+        - "Two phases run sequentially: <strong>Mutating</strong> (modify the object) → <strong>Validating</strong> (accept or reject)"
+        - "<strong>Mutating</strong> examples: inject sidecar containers, add default resource limits, add labels automatically"
+        - "<strong>Validating</strong> examples: reject pods without resource limits, enforce naming conventions, check image registry"
+        - "<strong>Pod Security Admission (PSA)</strong> replaced PodSecurityPolicy (deprecated in 1.21, removed 1.25). PSA enforces standards via namespace labels"
+        - "Built-in controllers: NamespaceLifecycle, LimitRanger, ResourceQuota, ServiceAccount"
+        - "Custom webhooks: MutatingWebhookConfiguration and ValidatingWebhookConfiguration (call your own HTTP server)"
+    - type: table
+      title: PSA Security Levels
+      headers: ["Level", "What it enforces"]
+      rows:
+        - ["privileged", "No restrictions — allows everything"]
+        - ["baseline", "Prevents known privilege escalations"]
+        - ["restricted", "Hardened — no root, no hostPath, seccompProfile required"]
+  right:
+    - type: yaml
+      title: PSA Namespace Labels
+      text: |
+        # Three modes per level: enforce, warn, audit
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: secure-ns
+          labels:
+            pod-security.kubernetes.io/enforce: restricted
+            pod-security.kubernetes.io/enforce-version: latest
+            pod-security.kubernetes.io/warn: restricted
+            pod-security.kubernetes.io/audit: restricted
+        ---
+        # Custom ValidatingWebhookConfiguration
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: ValidatingWebhookConfiguration
+        metadata:
+          name: check-image-registry
+        webhooks:
+          - name: registry.example.com
+            rules:
+              - operations: ["CREATE"]
+                resources: ["pods"]
+            clientConfig:
+              service:
+                namespace: webhook-ns
+                name: webhook-svc
+            failurePolicy: Fail
+            admissionReviewVersions: ["v1"]
+            sideEffects: None
+    - type: commands
+      title: Commands
+      groups:
+        - items:
+            - cmd: "kubectl label ns dev pod-security.kubernetes.io/enforce=baseline"
+            - cmd: "kubectl label ns prod pod-security.kubernetes.io/enforce=restricted"
+            - cmd: "kubectl get validatingwebhookconfigurations"
+            - cmd: "kubectl get mutatingwebhookconfigurations"
+            - cmd: "kubectl describe validatingwebhookconfiguration check-image-registry"
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "enforce = block; warn = allow + warning; audit = allow + log entry"
+        - "restricted requires: non-root, no privilege escalation, seccomp profile"
+        - "Use warn before enforce to test impact on existing workloads"
+footer: '"Mutating = security adds items to your bag" — sidecars, defaults | "Validating = security rejects your bag" — must pass rules or denied | "enforce > warn > audit" — strictness order for PSA modes'

@@ -1,0 +1,62 @@
+topic: ckad
+chapter: "12 · Workloads"
+title: CronJobs
+page: 35
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>CronJob</strong> creates Jobs on a schedule using cron format"
+        - "CronJob → creates Job → creates Pod"
+        - "<code>concurrencyPolicy</code>: Allow / <strong>Forbid</strong> / Replace (overlap behavior)"
+        - "<code>startingDeadlineSeconds</code>: max seconds late before skip"
+        - "<code>successfulJobsHistoryLimit</code> / <code>failedJobsHistoryLimit</code>"
+        - "CronJob does NOT delete completed pods by default"
+
+    - type: flow
+      title: Cron Format Reference
+      text: |
+        # m   h   dom  mon  dow
+          *   *    *    *    *    (every minute)
+          0   *    *    *    *    (every hour)
+          0   2    *    *    *    (daily at 2am)
+          0   0    *    *    0    (weekly Sunday midnight)
+          */5  *   *    *    *    (every 5 min)
+          0   9    *    *   1-5   (weekdays 9am)
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: batch/v1
+        kind: CronJob
+        metadata:
+          name: daily-backup
+        spec:
+          schedule: "0 2 * * *"  # 2am daily
+          concurrencyPolicy: Forbid
+          successfulJobsHistoryLimit: 3
+          failedJobsHistoryLimit: 1
+          jobTemplate:
+            spec:
+              template:
+                spec:
+                  restartPolicy: OnFailure
+                  containers:
+                    - name: backup
+                      image: alpine
+                      command: ["/bin/sh","-c","backup.sh"]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: 'kubectl create cronjob hello --image=busybox --schedule="*/5 * * * *" -- echo hello'
+            - cmd: kubectl get cronjob
+            - cmd: kubectl get jobs --watch
+            - cmd: kubectl create job hello-now --from=cronjob/hello
+              comment: manual trigger
+
+footer: '"CronJob = recurring alarm" — fires a Job each time | "m h dom mon dow" — minute hour day month weekday | "Forbid = safe for long jobs" — skip if still running'

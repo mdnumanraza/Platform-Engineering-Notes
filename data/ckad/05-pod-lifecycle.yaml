@@ -1,0 +1,94 @@
+topic: ckad
+chapter: "02 · Pods"
+title: Pod Lifecycle
+page: 5
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "5 Pod Phases: Pending → Running → Succeeded / Failed / Unknown."
+        - "3 Container States: Waiting, Running, Terminated — independent from Pod phase."
+        - "`CrashLoopBackOff` means the container keeps starting and crashing — K8s backs off exponentially before retrying."
+        - "`ImagePullBackOff` means the image name is wrong or the registry is unreachable."
+        - "Termination flow: preStop hook runs → SIGTERM sent → wait `terminationGracePeriodSeconds` (default 30s) → SIGKILL."
+        - "`postStart` hook is async (doesn't block startup). `preStop` hook is blocking (must finish before SIGTERM)."
+        - "Pod `Ready` condition = pod is in Service endpoints and receiving traffic."
+
+    - type: table
+      title: Pod Phases
+      headers: ["Phase", "Meaning"]
+      rows:
+        - ["`Pending`", "Accepted but not running (scheduling, image pull, init containers)"]
+        - ["`Running`", "At least one container is running"]
+        - ["`Succeeded`", "All containers exited 0 (typical for Jobs)"]
+        - ["`Failed`", "At least one container exited non-zero"]
+        - ["`Unknown`", "Node unreachable — state cannot be determined"]
+
+    - type: table
+      title: "Status → First Debug Command"
+      headers: ["Status", "First Debug Command"]
+      rows:
+        - ["`Pending`", "`kubectl describe pod NAME` → Events"]
+        - ["`CrashLoopBackOff`", "`kubectl logs NAME --previous`"]
+        - ["`ImagePullBackOff`", "`kubectl describe pod NAME` → check image"]
+        - ["`OOMKilled`", "Increase `resources.limits.memory`"]
+        - ["`Running` not `Ready`", "Check readiness probe config"]
+        - ["`Terminating` (stuck)", "`kubectl delete pod NAME --force --grace-period=0`"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Always check `--previous` logs for CrashLoopBackOff — the current container may not have logs yet."
+        - "`kubectl get events --sort-by='.lastTimestamp'` gives a timeline — great for diagnosing startup failures."
+        - "For Jobs, use `restartPolicy: OnFailure` or `Never` — `Always` is invalid in Jobs."
+
+  right:
+    - type: table
+      title: restartPolicy
+      headers: ["Policy", "Restart exit 0?", "Restart exit ≠0?", "Use case"]
+      rows:
+        - ["`Always`", "Yes", "Yes", "Services / Deployments (default)"]
+        - ["`OnFailure`", "No", "Yes", "Batch jobs with retry"]
+        - ["`Never`", "No", "No", "One-shot tasks"]
+
+    - type: yaml
+      title: Lifecycle Hooks YAML
+      text: |
+        spec:
+          containers:
+          - name: app
+            image: nginx
+            lifecycle:
+              postStart:           # async — after start
+                exec:
+                  command: ["/bin/sh","-c","echo started"]
+              preStop:             # blocking — before SIGTERM
+                exec:
+                  command: ["nginx","-s","quit"]
+          terminationGracePeriodSeconds: 30
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl get pods -w"
+              comment: "watch phase changes"
+            - cmd: "kubectl describe pod NAME"
+              comment: "events + state details"
+            - cmd: "kubectl logs NAME --previous"
+              comment: "logs from last crash"
+            - cmd: "kubectl logs -f NAME"
+              comment: "follow live"
+            - cmd: "kubectl exec -it NAME -- /bin/sh"
+              comment: "debug shell"
+            - cmd: "kubectl get pod NAME -o jsonpath='{.status.phase}'"
+            - cmd: "kubectl get pod NAME -o jsonpath='{.status.containerStatuses[0].restartCount}'"
+            - cmd: "kubectl delete pod NAME --force --grace-period=0"
+              comment: "force kill"
+            - cmd: "kubectl get events --sort-by='.lastTimestamp'"
+              comment: "timeline"
+            - cmd: "kubectl run debug --image=busybox --rm -it --restart=Never -- sh"
+
+footer: '"PRSFU" → Pending, Running, Succeeded, Failed, Unknown | "CrashLoopBackOff = tried, failed, backed off, retried" | "postStart = async" | "preStop blocks the door"'

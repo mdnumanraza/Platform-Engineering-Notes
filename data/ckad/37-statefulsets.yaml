@@ -1,0 +1,68 @@
+topic: ckad
+chapter: "12 · Workloads"
+title: StatefulSets
+page: 37
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>StatefulSet</strong> manages stateful apps (databases, message queues)"
+        - "Pods have <strong>stable, predictable names</strong>: <code>pod-0</code>, <code>pod-1</code>, <code>pod-2</code>"
+        - "Pods created in order (0→1→2), deleted in reverse (2→1→0)"
+        - "Requires a <strong>Headless Service</strong> (<code>clusterIP: None</code>) for stable DNS"
+        - "Pod DNS: <code>pod-0.svc-name.ns.svc.cluster.local</code>"
+        - "<code>volumeClaimTemplates</code>: each pod gets its own PVC"
+        - "Deleting pod re-creates with same name & same PVC"
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Must create Headless Service before StatefulSet"
+        - "PVCs named: <code>data-mysql-0</code>, <code>data-mysql-1</code> (template-name-pod-name)"
+        - "CKAD: rarely create; know what it is and when to use it vs Deployment"
+        - "Deployment = stateless; StatefulSet = needs stable identity"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: apps/v1
+        kind: StatefulSet
+        metadata:
+          name: mysql
+        spec:
+          serviceName: "mysql-headless"
+          replicas: 3
+          selector:
+            matchLabels:
+              app: mysql
+          template:
+            metadata:
+              labels:
+                app: mysql
+            spec:
+              containers:
+                - name: mysql
+                  image: mysql:8
+          volumeClaimTemplates:
+          - metadata:
+              name: data
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 1Gi
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl get sts
+              comment: ordered pod names
+            - cmd: kubectl scale sts mysql --replicas=5
+            - cmd: kubectl delete pod mysql-2
+              comment: re-creates with same name+PVC
+
+footer: '"StatefulSet = numbered houses" — stable addresses, pod-0, pod-1, pod-2 | "Deployment = interchangeable workers" — any pod can die and be replaced'

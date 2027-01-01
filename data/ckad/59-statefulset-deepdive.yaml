@@ -1,0 +1,79 @@
+topic: ckad
+chapter: "12 · Workloads"
+title: StatefulSet Deep Dive
+page: 59
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>StatefulSet</strong> = workload for apps that need stable identity: databases, queues, Zookeeper. Each pod gets a persistent name and its own storage"
+        - "Pods are named name-0, name-1, etc. — predictable, not random"
+        - "<strong>Creation order</strong>: sequential (0 → 1 → 2). Each pod must be Running and Ready before the next starts"
+        - "<strong>Deletion order</strong>: reverse sequential (2 → 1 → 0)"
+        - "Requires a <strong>Headless Service</strong> (clusterIP: None). This gives each pod a stable DNS: pod-0.svc.ns.svc.cluster.local"
+        - "volumeClaimTemplates: each pod automatically gets its own PVC (e.g., data-mysql-0)"
+        - "Deleting and re-creating a pod reattaches its same PVC — data survives"
+        - "Scaling down does NOT delete PVCs — you must delete manually"
+    - type: table
+      title: Update Strategies
+      headers: ["Strategy", "Behaviour"]
+      rows:
+        - ["RollingUpdate", "Update from highest ordinal down (reverse order)"]
+        - ["OnDelete", "Only update when pod manually deleted"]
+        - ["partition: N", "Only update pods with ordinal >= N (canary)"]
+  right:
+    - type: yaml
+      title: Full YAML with Headless Service
+      text: |
+        # Headless service (required for DNS)
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: mysql-headless
+        spec:
+          clusterIP: None
+          selector:
+            app: mysql
+          ports:
+            - port: 3306
+        ---
+        apiVersion: apps/v1
+        kind: StatefulSet
+        metadata:
+          name: mysql
+        spec:
+          serviceName: "mysql-headless"
+          replicas: 3
+          updateStrategy:
+            type: RollingUpdate
+            rollingUpdate:
+              partition: 1   # only update pod-1, pod-2
+          selector:
+            matchLabels:
+              app: mysql
+          template:
+            spec:
+              containers:
+                - name: mysql
+                  image: mysql:8
+          volumeClaimTemplates:
+          - metadata:
+              name: data
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 10Gi
+    - type: commands
+      title: Commands
+      groups:
+        - items:
+            - cmd: "kubectl get sts"
+            - cmd: "kubectl scale sts mysql --replicas=5"
+            - cmd: "kubectl delete pod mysql-2"
+              comment: "re-creates same name + same PVC"
+            - cmd: "kubectl get pvc | grep mysql"
+              comment: "verify PVCs per pod"
+            - cmd: "kubectl rollout status sts/mysql"
+footer: '"StatefulSet = numbered houses with deeds" — stable address AND storage | "Headless Service = phone book" — lets pods find each other by name | "partition = canary ring" — update only pods above that ordinal number'

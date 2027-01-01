@@ -1,0 +1,75 @@
+topic: docker
+chapter: "Section 3"
+title: "docker run Flags Reference"
+page: 3
+
+columns:
+  left:
+    - type: table
+      label: "Common Flags"
+      headers: ["Flag", "Purpose", "Example"]
+      rows:
+        - ["`-d`", "Detached (background)", "`docker run -d nginx`"]
+        - ["`-it`", "Interactive + TTY", "`docker run -it ubuntu bash`"]
+        - ["`--name`", "Assign name", "`--name myapp`"]
+        - ["`-p 8080:80`", "host:container port", "`-p 3000:3000`"]
+        - ["`-P`", "Publish all EXPOSE'd ports", "`-P`"]
+        - ["`-v vol:/path`", "Named volume", "`-v data:/var/lib/mysql`"]
+        - ["`-v /host:/path`", "Bind mount", "`-v $(pwd):/app`"]
+        - ["`-e KEY=VAL`", "Set env variable", "`-e NODE_ENV=prod`"]
+        - ["`--env-file`", "Load env from file", "`--env-file .env`"]
+        - ["`--network`", "Attach to network", "`--network mynet`"]
+        - ["`--rm`", "Delete on stop", "`--rm`"]
+        - ["`--restart`", "Restart policy", "`--restart unless-stopped`"]
+        - ["`--entrypoint`", "Override ENTRYPOINT", "`--entrypoint /bin/sh`"]
+        - ["`--user`", "Run as user/UID", "`--user 1001`"]
+        - ["`--memory`", "Memory limit", "`--memory 512m`"]
+        - ["`--cpus`", "CPU limit (fractional)", "`--cpus 1.5`"]
+        - ["`--read-only`", "Read-only root FS", "`--read-only`"]
+
+  right:
+    - type: table
+      label: "Restart Policies"
+      headers: ["Policy", "Behaviour"]
+      rows:
+        - ["`no`", "Never restart (default)"]
+        - ["`on-failure[:N]`", "Restart if exit code ≠ 0 (optional max retries)"]
+        - ["`always`", "Always restart; starts with dockerd"]
+        - ["`unless-stopped`", "Always restart unless explicitly stopped"]
+
+    - type: commands
+      label: "Port Mapping Syntax"
+      groups:
+        - items:
+            - cmd: "-p 8080:80"
+              comment: "host 8080 → container 80"
+            - cmd: "-p 127.0.0.1:8080:80"
+              comment: "bind only on localhost"
+            - cmd: "-p 80"
+              comment: "container 80 → random host port"
+
+    - type: commands
+      label: "Practical Examples"
+      groups:
+        - title: "Full production-style run"
+          items:
+            - cmd: "docker run -d --name api --restart unless-stopped -p 8080:3000 -e NODE_ENV=prod --env-file .env --memory 512m --cpus 1.0 --network appnet -v /data/app:/app/data --user 1001 myapp:v1.0"
+        - title: "Quick debug shell (auto-delete)"
+          items:
+            - cmd: "docker run -it --rm ubuntu:22.04 bash"
+        - title: "Run with limits"
+          items:
+            - cmd: "docker run -d --memory 256m --cpus 0.5 nginx"
+
+    - type: notes
+      label: "Flags to Know"
+      items:
+        - "`-it` combined: `-i` keeps stdin open, `-t` allocates pseudo-TTY"
+        - "`--rm` and `--restart` are mutually exclusive"
+        - "`--memory` without `--memory-swap` defaults swap to 2× memory"
+
+footer:
+  label: "Port Rule"
+  items:
+    - "-p host:container — left is what YOU use, right is what the APP uses"
+    - "EXPOSE alone = zero effect on host accessibility; -p is what opens the port"

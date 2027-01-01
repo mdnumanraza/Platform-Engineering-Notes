@@ -1,0 +1,89 @@
+topic: docker
+chapter: "Section 10"
+title: "Logs, Health Checks & Troubleshooting"
+page: 10
+
+columns:
+  left:
+    - type: commands
+      label: "HEALTHCHECK"
+      groups:
+        - items:
+            - cmd: "HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD curl -f http://localhost:3000/health || exit 1"
+            - cmd: "# Or with wget (smaller images):"
+            - cmd: "HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://localhost:3000/health || exit 1"
+
+    - type: notes
+      label: "HEALTHCHECK States"
+      items:
+        - "States: `starting` → `healthy` / `unhealthy`"
+        - "Unhealthy ≠ stopped — container keeps running; orchestrator may restart it"
+        - "Check: `docker inspect --format='{{.State.Health.Status}}' web`"
+
+    - type: commands
+      label: "Diagnostic Commands"
+      groups:
+        - items:
+            - cmd: "docker logs web"
+              comment: "stdout + stderr"
+            - cmd: "docker logs -f --tail 100 web"
+              comment: "follow recent logs"
+            - cmd: "docker inspect web"
+              comment: "full state: IP, mounts, env"
+            - cmd: "docker stats --no-stream"
+              comment: "CPU/mem/net/IO snapshot"
+            - cmd: "docker top web"
+              comment: "processes inside container"
+            - cmd: "docker exec -it web sh"
+              comment: "shell (if running)"
+            - cmd: "docker events"
+              comment: "real-time daemon events"
+
+    - type: flow
+      label: "Troubleshooting Flow"
+      text: |
+        Container not working?
+          1. docker ps -a           → status + exit code
+          2. docker logs web        → app errors, crash output
+          3. docker inspect web     → env, mounts, network, health
+          4. docker stats           → OOM? CPU spike?
+          5. docker exec -it web sh → poke inside (if running)
+          6. Check: image? env vars? volumes? ports? network?
+          7. Reproduce with docker run -it --rm img sh
+
+  right:
+    - type: table
+      label: "Common Failure Scenarios"
+      headers: ["Symptom", "Likely Cause", "First Step"]
+      rows:
+        - ["Exits immediately", "Main process crashed / CMD wrong", "`docker logs web`"]
+        - ["Exit code 137", "OOM killed or docker kill", "`docker inspect` → OOMKilled"]
+        - ["Exit code 127", "Command not found in image", "`docker run -it img sh`"]
+        - ["Healthy but unreachable", "App binds 127.0.0.1", "`docker exec web netstat -tlnp`"]
+        - ["Port conflict", "Host port already in use", "`lsof -i :8080`"]
+        - ["Permission denied (vol)", "File ownership mismatch", "Check `--user` + file UID"]
+        - ["Image pull fails (auth)", "Not logged in to registry", "`docker login registry`"]
+        - ["Image pull fails (404)", "Wrong tag / private reg", "Verify image:tag exists"]
+        - ["Restart loop", "App crashes on start", "`docker logs --tail 50 web`"]
+        - ["Can't reach container", "Different network / no DNS", "`docker network inspect`"]
+
+    - type: notes
+      label: "OOM Symptoms"
+      items:
+        - "Exit code `137` without explicit kill"
+        - "`docker inspect web` shows `\"OOMKilled\": true`"
+        - "System `dmesg | grep -i oom` shows OOM killer entries"
+        - "Fix: increase `--memory` limit or optimize app memory"
+
+    - type: notes
+      label: "Log Gotchas"
+      items:
+        - "`docker logs` captures stdout + stderr only — if app writes to file, logs won't appear"
+        - "Some apps buffer output — set `PYTHONUNBUFFERED=1` or `NODE_NO_WARNINGS=1`"
+        - "`docker logs` does not follow processes inside `docker exec` sessions"
+
+footer:
+  label: "Debug Order"
+  items:
+    - "Always start: docker ps -a → exit code → docker logs → docker inspect → docker exec"
+    - "OOMKilled: true in inspect = out of memory · exit 137 = killed · exit 127 = CMD not found"

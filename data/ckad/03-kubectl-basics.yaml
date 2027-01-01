@@ -1,0 +1,123 @@
+topic: ckad
+chapter: "01 · Core Concepts"
+title: kubectl Basics
+page: 3
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Imperative (`kubectl run`, `create`) — fast, but not idempotent. Use for quick exam tasks."
+        - "Declarative (`kubectl apply -f`) — idempotent, source-controlled. Use for anything you need to re-run safely."
+        - "Golden exam pattern: generate YAML with `--dry-run=client -o yaml`, edit it, then `apply -f`."
+        - "`kubectl replace --force -f file.yaml` = delete + recreate (use when `apply` fails on immutable fields)."
+        - "Set alias `alias k=kubectl` at exam start — saves seconds on every command."
+        - "Output `-o yaml` gives you the live object spec — great for copying and editing."
+        - "`kubectl explain` is the built-in documentation — always use it before guessing a field."
+
+    - type: commands
+      title: "Quick Object Creation (Imperative)"
+      groups:
+        - items:
+            - cmd: "kubectl run nginx --image=nginx"
+              comment: "Pod"
+            - cmd: "kubectl run box --image=busybox --command -- sleep 3600"
+            - cmd: "kubectl create deploy app --image=nginx --replicas=3"
+            - cmd: "kubectl expose deploy app --port=80 --type=ClusterIP"
+            - cmd: "kubectl create cm my-cm --from-literal=key=val"
+            - cmd: "kubectl create secret generic s --from-literal=k=v"
+            - cmd: "kubectl create ns my-ns"
+            - cmd: "kubectl create sa my-sa"
+            - cmd: "kubectl create job j --image=busybox -- echo hi"
+            - cmd: "kubectl create cronjob cj --image=busybox --schedule=\"*/5 * * * *\" -- echo hi"
+
+    - type: table
+      title: Output Formats
+      headers: ["Flag", "Output"]
+      rows:
+        - ["`-o wide`", "Extra columns (IPs, node)"]
+        - ["`-o yaml`", "Full object as YAML"]
+        - ["`-o json`", "Full object as JSON"]
+        - ["`-o name`", "Just resource/name (scripting)"]
+        - ["`-o jsonpath='...'`", "Extract a specific field"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Generate YAML scaffold: `kubectl create deploy app --image=nginx --dry-run=client -o yaml > d.yaml`"
+        - "Force-delete a stuck pod: `kubectl delete pod NAME --force --grace-period=0`"
+        - "Fix immutable field error: `kubectl replace --force -f file.yaml`"
+        - "Watch pod status in real time: `kubectl get pods -w`"
+
+  right:
+    - type: commands
+      title: Core Commands Reference
+      groups:
+        - title: "Read & Inspect"
+          items:
+            - cmd: "kubectl get pods -A"
+              comment: "all namespaces"
+            - cmd: "kubectl get pods -o wide"
+              comment: "with IP + node"
+            - cmd: "kubectl get pods -l app=nginx"
+              comment: "filter by label"
+            - cmd: "kubectl describe pod NAME"
+              comment: "events + details"
+            - cmd: "kubectl get pod NAME -o yaml"
+              comment: "full spec"
+        - title: "Logs & Exec"
+          items:
+            - cmd: "kubectl logs NAME"
+              comment: "container logs"
+            - cmd: "kubectl logs NAME -f"
+              comment: "follow live"
+            - cmd: "kubectl logs NAME --previous"
+              comment: "last crash logs"
+            - cmd: "kubectl exec -it NAME -- /bin/sh"
+              comment: "shell in"
+        - title: "Apply & Modify"
+          items:
+            - cmd: "kubectl apply -f file.yaml"
+              comment: "idempotent create/update"
+            - cmd: "kubectl delete pod NAME"
+              comment: "graceful delete"
+            - cmd: "kubectl edit pod NAME"
+              comment: "live edit (opens vim)"
+            - cmd: "kubectl scale deploy NAME --replicas=5"
+        - title: Rollout
+          items:
+            - cmd: "kubectl rollout status deploy NAME"
+            - cmd: "kubectl rollout undo deploy NAME"
+              comment: "rollback"
+        - title: "Context / Namespace"
+          items:
+            - cmd: "kubectl config use-context NAME"
+            - cmd: "kubectl config set-context --current --namespace=NS"
+
+    - type: yaml
+      title: "The Exam Pattern (use every time)"
+      text: |
+        # 1. Generate scaffold — never write YAML from scratch
+        kubectl create deploy app \
+          --image=nginx --replicas=3 \
+          --dry-run=client -o yaml > app.yaml
+
+        # 2. Edit to add what the imperative cmd can't set
+        vim app.yaml   # add envs, volumes, probes etc.
+
+        # 3. Apply
+        kubectl apply -f app.yaml
+
+        # Works for: pods, deployments, jobs, services, etc.
+
+    - type: notes
+      title: Useful Flags
+      items:
+        - "`--dry-run=client -o yaml` — preview YAML without creating"
+        - "`-n <ns>` / `-A` — namespace / all namespaces"
+        - "`-w` — watch mode (live updates)"
+        - "`--show-labels` — show label column"
+        - "`--grace-period=0 --force` — force delete now"
+
+footer: '"Dry run = see the YAML, don''t create it" | "apply is always safe to re-run" | "replace --force = nuclear option" | "explain before you guess"'

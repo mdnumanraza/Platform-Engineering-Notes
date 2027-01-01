@@ -1,0 +1,68 @@
+topic: ckad
+chapter: "06 · Storage"
+title: PersistentVolumes
+page: 19
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>PersistentVolume (PV)</strong> is cluster-level storage provisioned by an admin or dynamically"
+        - "Lifecycle is <strong>independent of any pod</strong> — survives pod deletion"
+        - "Backed by: NFS, cloud disks (EBS, GCE PD), hostPath, local, CSI"
+        - "<strong>Access Modes</strong>: RWO (one node R/W), ROX (multi-node R), RWX (multi-node R/W)"
+        - "<strong>Reclaim Policy</strong>: Retain (keep data), Delete (remove backing), Recycle (deprecated)"
+        - "<strong>PV phases</strong>: Available → Bound → Released → Failed"
+        - "PVs are <strong>cluster-scoped</strong> (no namespace)"
+
+    - type: table
+      title: Access Modes
+      headers: ["Mode", "Short", "Meaning"]
+      rows:
+        - ["ReadWriteOnce", "RWO", "One node, read-write"]
+        - ["ReadOnlyMany", "ROX", "Many nodes, read-only"]
+        - ["ReadWriteMany", "RWX", "Many nodes, read-write"]
+        - ["ReadWriteOncePod", "RWOP", "One pod, read-write"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "PV = cluster-wide; PVC = namespaced — don't confuse them"
+        - "In exam: mostly consuming PVs via PVC, rarely creating PVs"
+        - "<code>Released</code> ≠ <code>Available</code> — admin must clear data before reuse"
+        - "Check STATUS with <code>kubectl get pv</code>"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: pv-demo
+        spec:
+          capacity:
+            storage: 1Gi
+          accessModes:
+            - ReadWriteOnce
+          persistentVolumeReclaimPolicy: Retain
+          storageClassName: standard
+          hostPath:
+            path: /data/pv-demo
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl get pv
+              comment: list all PVs + STATUS
+            - cmd: kubectl get pv -o wide
+              comment: show claim + storageclass
+            - cmd: kubectl describe pv pv-demo
+            - cmd: kubectl get pv,pvc
+              comment: show both together
+            - cmd: kubectl delete pv pv-demo
+              comment: "careful: Retain = data stays"
+
+footer: '"PV = parking spot" — exists independently, admin allocates it | "Released ≠ Available" — data still there, needs manual cleanup | RWO/ROX/RWX — node-count × mode (Once/Many × Write/Read)'

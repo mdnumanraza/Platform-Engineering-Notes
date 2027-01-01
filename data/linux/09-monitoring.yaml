@@ -1,0 +1,117 @@
+topic: Linux
+chapter: "09 · System Monitoring"
+title: "CPU, Memory, Disk & Log Monitoring"
+page: 9
+
+columns:
+  left:
+    - type: commands
+      label: "CPU & Memory Monitoring"
+      icon: "🖥"
+      groups:
+        - title: "Real-Time Viewers"
+          items:
+            - cmd: "top"
+              comment: "real-time CPU+mem (q to quit, k to kill)"
+            - cmd: "htop"
+              comment: "friendly top — arrows + F9 to kill"
+            - cmd: "vmstat 1 5"
+              comment: "stats every 1s, 5 times"
+            - cmd: "free -m"
+              comment: "memory usage in megabytes"
+            - cmd: "free -h"
+              comment: "memory usage human-readable"
+
+    - type: commands
+      label: "Disk Monitoring"
+      icon: "💾"
+      groups:
+        - items:
+            - cmd: "df -h"
+              comment: "disk space usage by filesystem"
+            - cmd: "du -sh /var/log"
+              comment: "disk usage of a specific directory"
+            - cmd: "du -sh /* | sort -rh | head -10"
+              comment: "top 10 largest root directories"
+            - cmd: "iostat"
+              comment: "CPU and disk I/O statistics"
+            - cmd: "lsblk"
+              comment: "list all block devices"
+
+    - type: commands
+      label: "Log Monitoring"
+      icon: "📄"
+      groups:
+        - items:
+            - cmd: "tail -f /var/log/syslog"
+              comment: "follow system logs live"
+            - cmd: "journalctl -f"
+              comment: "live systemd logs"
+            - cmd: "journalctl -u nginx"
+              comment: "logs for a specific service"
+            - cmd: "journalctl --since '1 hour ago'"
+              comment: "logs from last hour"
+            - cmd: "dmesg | tail"
+              comment: "kernel logs (hardware, boot)"
+
+  right:
+    - type: commands
+      label: "Network Monitoring"
+      icon: "🌐"
+      groups:
+        - title: "Interfaces & IPs"
+          items:
+            - cmd: "ip a"
+              comment: "show all interfaces and IPs"
+            - cmd: "ifconfig"
+              comment: "deprecated — use ip a instead"
+        - title: "Ports & Connections"
+          items:
+            - cmd: "ss -tulnp"
+              comment: "listening ports with process names"
+            - cmd: "netstat -tulnp"
+              comment: "alternative to ss (older systems)"
+            - cmd: "ss -s"
+              comment: "summary of socket stats"
+        - title: "Connectivity Tests"
+          items:
+            - cmd: "ping google.com"
+              comment: "test network connectivity"
+            - cmd: "traceroute google.com"
+              comment: "trace path to a host"
+            - cmd: "nslookup example.com"
+              comment: "DNS resolution lookup"
+            - cmd: "curl -I https://example.com"
+              comment: "check HTTP response headers"
+
+    - type: table
+      label: "top — Key Columns"
+      icon: "📊"
+      headers: ["Column", "Meaning"]
+      rows:
+        - ["PID", "Process ID"]
+        - ["USER", "Owner of the process"]
+        - ["%CPU", "CPU usage percentage"]
+        - ["%MEM", "Memory usage percentage"]
+        - ["NI", "Nice value (priority)"]
+        - ["S", "State: R=run S=sleep D=disk Z=zombie"]
+        - ["COMMAND", "Process name"]
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "Watch a command output refresh every 2 seconds:"
+        - cmd: "watch -n 2 df -h"
+        - "Find what process is eating disk I/O:"
+        - cmd: "iostat -x 1"
+        - "See open files for a process:"
+        - cmd: "lsof -p PID"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>df</strong> = disk filesystem usage | <strong>du</strong> = directory usage"
+    - "<strong>ss</strong> = modern netstat | <strong>ip a</strong> = modern ifconfig"
+    - "<strong>journalctl -f</strong> = live logs (systemd) | <strong>tail -f</strong> = live logs (file)"
+    - "<strong>vmstat</strong> = virtual memory stats (CPU + RAM + I/O)"

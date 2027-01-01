@@ -1,0 +1,59 @@
+topic: ckad
+chapter: "06 · Storage"
+title: StorageClasses
+page: 21
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>StorageClass</strong> defines a 'class' of storage and enables <strong>dynamic provisioning</strong>"
+        - "No manual PV creation needed — SC creates PV automatically when PVC is bound"
+        - "<strong>provisioner</strong> field = cloud plugin (e.g., <code>kubernetes.io/aws-ebs</code>)"
+        - "Default SC: used when PVC has no <code>storageClassName</code> set"
+        - "<strong>volumeBindingMode</strong>: Immediate vs WaitForFirstConsumer (topology-aware)"
+        - "<strong>reclaimPolicy</strong>: Delete (default) or Retain"
+
+    - type: table
+      title: Binding Modes
+      headers: ["Mode", "Behavior"]
+      rows:
+        - ["Immediate", "PV created as soon as PVC exists"]
+        - ["WaitForFirstConsumer", "PV created when pod is scheduled (respects topology)"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "CKAD: usually use existing SC, not create new ones"
+        - "<code>kubectl get sc</code> to see what's available in the cluster"
+        - "Mark default SC with annotation: <code>storageclass.k8s.io/is-default-class: \"true\"</code>"
+        - "<code>WaitForFirstConsumer</code> is safer for multi-zone clusters"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: fast-ssd
+          annotations:
+            storageclass.kubernetes.io/is-default-class: "false"
+        provisioner: kubernetes.io/no-provisioner
+        volumeBindingMode: WaitForFirstConsumer
+        reclaimPolicy: Delete
+        allowVolumeExpansion: true
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl get sc
+              comment: list storage classes
+            - cmd: kubectl describe sc standard
+            - cmd: kubectl get pvc -w
+              comment: watch PVC bind
+            - cmd: "kubectl patch sc fast-ssd -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}'"
+
+footer: '"SC = restaurant menu" — describes what you can order, kitchen provisions it | "Dynamic = no manual PV" — SC automates PV creation'

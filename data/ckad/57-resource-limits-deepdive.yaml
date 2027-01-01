@@ -1,0 +1,65 @@
+topic: ckad
+chapter: "09 · Resources"
+title: Resource Requests & Limits Deep Dive
+page: 57
+columns:
+  left:
+    - type: notes
+      title: Requests vs Limits
+      items:
+        - "<strong>Request</strong> = minimum guaranteed resources the scheduler uses to find a node. The node must have this much free"
+        - "<strong>Limit</strong> = maximum allowed. Container cannot exceed this"
+        - "<strong>CPU</strong> is measured in cores: 1 = 1 vCPU, 500m = 0.5 vCPU, 100m = 0.1 vCPU (m = millicores)"
+        - "<strong>Memory</strong> in bytes: 128Mi = 128 Mebibytes, 1Gi = 1 Gibibyte"
+        - "CPU over-limit: container is <strong>throttled</strong> (slowed, not killed)"
+        - "Memory over-limit: container is <strong>OOMKilled</strong> (immediately terminated)"
+        - "<strong>QoS classes</strong> determine eviction priority when node is under pressure"
+        - "No request set = Pod treated as request=0 by scheduler (may land on any node)"
+    - type: table
+      title: QoS Classes (eviction order)
+      headers: ["Class", "Condition", "Evicted first?"]
+      rows:
+        - ["BestEffort", "No requests or limits set", "Yes (first)"]
+        - ["Burstable", "Requests < Limits (or only one set)", "Second"]
+        - ["Guaranteed", "Requests = Limits for all containers", "Last"]
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        containers:
+          - name: app
+            image: myapp:v1
+            resources:
+              requests:
+                cpu: "250m"     # 0.25 vCPU guaranteed
+                memory: "128Mi"  # 128MB guaranteed
+              limits:
+                cpu: "500m"     # throttled if exceeded
+                memory: "256Mi"  # OOMKill if exceeded
+        # Guaranteed QoS (requests == limits)
+            resources:
+              requests:
+                cpu: "500m"
+                memory: "256Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+    - type: commands
+      title: Commands
+      groups:
+        - items:
+            - cmd: "kubectl describe pod POD | grep -A5 Requests"
+            - cmd: "kubectl top pod POD"
+              comment: "actual CPU/mem usage"
+            - cmd: "kubectl top node"
+              comment: "node usage"
+            - cmd: "kubectl get pod POD -o jsonpath='{.status.qosClass}'"
+            - cmd: "kubectl describe node | grep -A10 Allocated"
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Always set both requests AND limits — avoids BestEffort class"
+        - "OOMKilled restartCount climbs: kubectl get pod shows it"
+        - "kubectl explain pod.spec.containers.resources for field ref"
+        - "LimitRange sets per-namespace defaults if no resources specified"
+footer: '"Request = reserved seat" — scheduler won''t put you on a full plane | "Limit = overhead bin allowance" — can''t take more even if spare | "OOMKill vs throttle" — memory kills, CPU only slows'

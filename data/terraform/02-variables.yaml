@@ -1,0 +1,111 @@
+topic: Terraform
+chapter: "02 · Variables & Outputs"
+title: "Variables, Locals & Outputs"
+page: 2
+
+columns:
+  left:
+    - type: notes
+      label: "Key Notes"
+      icon: "📋"
+      items:
+        - "<strong>Input variable</strong> — parameterize your config so the same code works for dev/prod. Declared in <code>variables.tf</code>."
+        - "<strong>Local value</strong> — a named expression inside a module. Computed once, reused. No external input."
+        - "<strong>Output value</strong> — expose a value after apply (e.g., EC2 public IP). Useful for chaining modules."
+        - "Variable types: <code>string</code>, <code>number</code>, <code>bool</code>, <code>list(string)</code>, <code>map(string)</code>, <code>object({})</code>."
+        - "Value precedence (highest wins): CLI flag <code>-var</code> → <code>*.auto.tfvars</code> → <code>terraform.tfvars</code> → env var <code>TF_VAR_</code> → default."
+        - "Use <code>sensitive = true</code> on variables that hold secrets — Terraform redacts them from plan output."
+        - "<strong>Validation block</strong> — enforce rules on variable values at plan time before anything is created."
+
+    - type: flow
+      label: "Variable Declaration Example"
+      icon: "📝"
+      content: |
+        # variables.tf
+        variable "instance_type" {
+          type        = string
+          default     = "t3.micro"
+          description = "EC2 instance type"
+          validation {
+            condition     = contains(["t3.micro","t3.small"], var.instance_type)
+            error_message = "Must be t3.micro or t3.small."
+          }
+        }
+
+        # main.tf — reference it
+        resource "aws_instance" "web" {
+          instance_type = var.instance_type
+        }
+
+    - type: flow
+      label: "Locals & Outputs"
+      icon: "📤"
+      content: |
+        # locals.tf
+        locals {
+          name_prefix = "${var.project}-${var.env}"
+          common_tags = {
+            Project = var.project
+            Env     = var.env
+          }
+        }
+
+        # outputs.tf
+        output "web_ip" {
+          value       = aws_instance.web.public_ip
+          description = "Public IP of the web server"
+        }
+
+  right:
+    - type: commands
+      label: "Variable Usage Commands"
+      icon: "⌨"
+      groups:
+        - title: "Pass Variables"
+          items:
+            - cmd: "terraform apply -var='env=prod'"
+              comment: "inline variable"
+            - cmd: "terraform apply -var-file=prod.tfvars"
+              comment: "load from a file"
+            - cmd: "export TF_VAR_env=prod"
+              comment: "environment variable (shell)"
+        - title: "Inspect Values"
+          items:
+            - cmd: "terraform output"
+              comment: "show all outputs"
+            - cmd: "terraform output web_ip"
+              comment: "show specific output"
+            - cmd: "terraform output -json"
+              comment: "machine-readable JSON"
+            - cmd: "terraform console"
+              comment: "interactive REPL to test expressions"
+
+    - type: table
+      label: "Variable Type Cheat Sheet"
+      icon: "🔤"
+      headers: ["Type", "Example Value", "Use Case"]
+      rows:
+        - ["string", "\"t3.micro\"", "Single text value"]
+        - ["number", "3", "Count, port, size"]
+        - ["bool", "true", "Feature flag"]
+        - ["list(string)", "[\"a\",\"b\"]", "Multiple values, same type"]
+        - ["map(string)", "{k=\"v\"}", "Key-value lookup"]
+        - ["object({})", "{name=string}", "Structured config block"]
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "<strong>Never</strong> put secrets in <code>terraform.tfvars</code> in git — use Vault, AWS Secrets Manager, or env vars."
+        - "Use <code>terraform console</code> to test expressions before hardcoding them:"
+        - cmd: "echo 'join(\"-\", [\"prod\",\"web\"])' | terraform console"
+        - "Mark sensitive outputs so they don't print:"
+        - cmd: "output \"db_pass\" { value = var.db_password; sensitive = true }"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>var.*</strong> = external input (someone passes it in)"
+    - "<strong>local.*</strong> = computed inside the module (private)"
+    - "<strong>output</strong> = expose a value to callers or the CLI"
+    - "<strong>TF_VAR_name</strong> = environment variable way to set var.name"

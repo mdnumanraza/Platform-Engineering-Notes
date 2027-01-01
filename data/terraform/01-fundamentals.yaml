@@ -1,0 +1,102 @@
+topic: Terraform
+chapter: "01 · Core Concepts"
+title: "Terraform Fundamentals"
+page: 1
+
+columns:
+  left:
+    - type: notes
+      label: "Key Notes"
+      icon: "📋"
+      items:
+        - "<strong>Terraform</strong> is Infrastructure as Code (IaC) — you describe your infrastructure in <code>.tf</code> files and Terraform creates it."
+        - "<strong>Declarative</strong> — you say <em>what</em> you want, not <em>how</em> to get there. Terraform figures out the steps."
+        - "<strong>State file</strong> (<code>terraform.tfstate</code>) — Terraform's memory. It records what it created so it can diff against your config."
+        - "<strong>Provider</strong> — a plugin that talks to a cloud/service API (AWS, GCP, Azure, Kubernetes). You declare which provider to use."
+        - "<strong>Resource</strong> — a single infrastructure object: an EC2 instance, an S3 bucket, a DNS record."
+        - "<strong>Plan → Apply</strong> workflow: first <em>preview</em> changes, then <em>apply</em> them. Never surprise changes in production."
+        - "<strong>Idempotent</strong> — running <code>apply</code> twice on the same config does nothing the second time (already matches desired state)."
+
+    - type: flow
+      label: "Core Workflow"
+      icon: "🔄"
+      content: |
+        Write .tf files (HCL config)
+               ↓
+        terraform init   → download providers & modules
+               ↓
+        terraform plan   → preview: what will change?
+               ↓
+        terraform apply  → create/update/delete resources
+               ↓
+        terraform.tfstate updated (don't edit this!)
+               ↓
+        terraform destroy → tear everything down
+
+    - type: table
+      label: "Key File Types"
+      icon: "📄"
+      headers: ["File", "Purpose"]
+      rows:
+        - ["main.tf", "Main resource definitions"]
+        - ["variables.tf", "Input variable declarations"]
+        - ["outputs.tf", "Values to expose after apply"]
+        - ["terraform.tfvars", "Actual variable values (gitignore!)"]
+        - ["versions.tf", "Required terraform & provider versions"]
+        - ["terraform.tfstate", "State — never edit manually"]
+
+  right:
+    - type: commands
+      label: "Essential Commands"
+      icon: "⌨"
+      groups:
+        - title: "Setup & Init"
+          items:
+            - cmd: "terraform init"
+              comment: "download providers, set up backend"
+            - cmd: "terraform init -upgrade"
+              comment: "upgrade provider versions"
+            - cmd: "terraform validate"
+              comment: "check HCL syntax is valid"
+        - title: "Plan & Apply"
+          items:
+            - cmd: "terraform plan"
+              comment: "preview changes (no changes made)"
+            - cmd: "terraform plan -out=tfplan"
+              comment: "save plan to file"
+            - cmd: "terraform apply"
+              comment: "apply changes (prompts yes/no)"
+            - cmd: "terraform apply -auto-approve"
+              comment: "skip confirmation (use with care)"
+            - cmd: "terraform apply tfplan"
+              comment: "apply the saved plan exactly"
+        - title: "Inspect & Destroy"
+          items:
+            - cmd: "terraform show"
+              comment: "show current state"
+            - cmd: "terraform output"
+              comment: "show output values"
+            - cmd: "terraform state list"
+              comment: "list all resources in state"
+            - cmd: "terraform destroy"
+              comment: "destroy ALL managed resources"
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "<strong>Never</strong> manually edit <code>terraform.tfstate</code> — use <code>terraform state mv</code> or <code>import</code>."
+        - "Always run <code>plan</code> before <code>apply</code> in production — review every <code>+/-/~</code>."
+        - "Store state remotely (S3 + DynamoDB, Terraform Cloud) — local state can't be shared."
+        - "Target a single resource for faster iteration:"
+        - cmd: "terraform apply -target=aws_instance.web"
+        - "Format all HCL files consistently:"
+        - cmd: "terraform fmt -recursive"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>init</strong> = install dependencies (like npm install)"
+    - "<strong>plan</strong> = dry run (shows diff before changes)"
+    - "<strong>apply</strong> = make it real"
+    - "<strong>state</strong> = Terraform's memory of what it manages"

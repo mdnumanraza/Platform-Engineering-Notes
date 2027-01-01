@@ -1,0 +1,77 @@
+topic: ckad
+chapter: "04 · Deployments"
+title: Deployment Basics
+page: 10
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Deployment manages one or more ReplicaSets — adds rolling updates, rollback, and pause/resume on top of RS."
+        - "Always use Deployment instead of bare ReplicaSet or Pod for stateless apps."
+        - "`spec.selector.matchLabels` must match `spec.template.metadata.labels` — immutable after creation."
+        - "Two update strategies: `RollingUpdate` (default, zero downtime) and `Recreate` (kills all then starts new)."
+        - "Each new rollout creates a new ReplicaSet; old RS is kept (scaled to 0) for rollback."
+        - "`kubectl set image` and `kubectl edit` both trigger a new rollout."
+
+    - type: table
+      title: Strategy Comparison
+      headers: ["Strategy", "Behaviour", "Downtime?"]
+      rows:
+        - ["`RollingUpdate`", "Gradually replaces pods (default)", "No"]
+        - ["`Recreate`", "Kills ALL then starts all new", "Yes"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Fastest way to create: `kubectl create deploy NAME --image=IMG --replicas=N`"
+        - "Update image without editing YAML: `kubectl set image deploy/NAME CONTAINER=NEW_IMAGE`"
+        - "Check rollout progress: `kubectl rollout status deploy NAME`"
+        - "Selector is immutable after creation — you must delete and recreate to change it."
+
+  right:
+    - type: yaml
+      title: Deployment YAML
+      text: |
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: my-app
+        spec:
+          replicas: 3
+          selector:
+            matchLabels:
+              app: my-app
+          strategy:
+            type: RollingUpdate   # or Recreate
+            rollingUpdate:
+              maxSurge: 1         # extra pods above desired
+              maxUnavailable: 0   # pods below desired
+          template:
+            metadata:
+              labels:
+                app: my-app
+            spec:
+              containers:
+              - name: app
+                image: nginx:1.25
+                ports:
+                - containerPort: 80
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl create deploy app --image=nginx --replicas=3"
+            - cmd: "kubectl get deploy"
+              comment: "list deployments"
+            - cmd: "kubectl describe deploy NAME"
+              comment: "details + events"
+            - cmd: "kubectl scale deploy NAME --replicas=5"
+            - cmd: "kubectl set image deploy/NAME app=nginx:1.26"
+            - cmd: "kubectl rollout status deploy NAME"
+            - cmd: "kubectl get rs"
+              comment: "see RS per revision"
+
+footer: '"Deployment = RS + updates + rollback" → the full package | "RollingUpdate = gradual renovation" | "Recreate = demolish then rebuild" | "Old RS kept at 0 = rollback safety net"'

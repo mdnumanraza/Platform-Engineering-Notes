@@ -1,0 +1,67 @@
+topic: ckad
+chapter: "08 · Security"
+title: SecurityContexts
+page: 25
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>SecurityContext</strong> defines privilege and access control settings"
+        - "<strong>Pod-level</strong>: applies to all containers in pod"
+        - "<strong>Container-level</strong>: overrides pod-level for that specific container"
+        - "<code>runAsUser</code>: UID to run process as (e.g., 1000)"
+        - "<code>runAsNonRoot: true</code>: K8s rejects pod if image runs as root"
+        - "<code>readOnlyRootFilesystem</code>: prevents writes to container root FS"
+        - "<code>capabilities</code>: Linux capabilities (drop ALL, add specific ones)"
+
+    - type: table
+      title: Key Fields
+      headers: ["Field", "Level", "Effect"]
+      rows:
+        - ["runAsUser", "Both", "Sets the UID"]
+        - ["runAsGroup", "Both", "Sets the GID"]
+        - ["fsGroup", "Pod", "Group for volume files"]
+        - ["runAsNonRoot", "Both", "Reject if root"]
+        - ["allowPrivilegeEscalation", "Container", "No sudo"]
+        - ["readOnlyRootFilesystem", "Container", "Immutable FS"]
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        spec:
+          securityContext:  # pod-level
+            runAsUser: 1000
+            runAsGroup: 3000
+            fsGroup: 2000
+            runAsNonRoot: true
+          containers:
+            - name: app
+              securityContext:  # container-level
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+                  add: [NET_ADMIN]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl exec -it POD -- id
+              comment: verify UID/GID
+            - cmd: kubectl exec -it POD -- whoami
+            - cmd: kubectl describe pod POD | grep -A10 Security
+            - cmd: kubectl exec -it POD -- ls -la /
+              comment: check perms
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "<code>readOnlyRootFilesystem: true</code> + <code>emptyDir</code> for writable <code>/tmp</code>"
+        - "<code>drop: [ALL]</code> then <code>add</code> only what you need = least privilege"
+        - "<code>fsGroup</code> = shared group ownership for mounted volumes"
+
+footer: '"runAsUser = who runs the process" | "fsGroup = who owns mounted files" | "drop ALL + add specific = least privilege"'

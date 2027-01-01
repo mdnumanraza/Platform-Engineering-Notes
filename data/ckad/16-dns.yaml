@@ -1,0 +1,76 @@
+topic: ckad
+chapter: "05 · Networking"
+title: DNS in Kubernetes
+page: 16
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Every Service gets a DNS entry: `<svc>.<namespace>.svc.cluster.local`."
+        - "Within the same namespace, you can reach a service with just its name: `my-svc`."
+        - "Cross-namespace: use `my-svc.other-namespace` or the full FQDN."
+        - "Pods get DNS: `<ip-dashes>.<namespace>.pod.cluster.local` (e.g. `10-0-0-5.default.pod.cluster.local`)."
+        - "DNS is served by CoreDNS running in `kube-system` at the cluster DNS IP (usually `10.96.0.10`)."
+        - "Pod's `/etc/resolv.conf` is auto-configured with the cluster DNS server."
+        - "`dnsPolicy` controls how DNS is configured: `ClusterFirst` (default), `None`, `Default`, `ClusterFirstWithHostNet`."
+
+    - type: flow
+      title: DNS Name Formats
+      text: |
+        Service (same ns):    my-svc
+        Service (cross-ns):   my-svc.other-ns
+        Service (FQDN):       my-svc.ns.svc.cluster.local
+
+        Pod (FQDN):           10-0-0-5.default.pod.cluster.local
+
+        Headless SVC pod:     pod-name.svc-name.ns.svc.cluster.local
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "If a pod can't reach a service by name, check: correct namespace? Service actually exists? DNS is running?"
+        - "Test DNS resolution: `kubectl exec -it POD -- nslookup my-svc.namespace`"
+        - "Check pod's DNS config: `kubectl exec -it POD -- cat /etc/resolv.conf`"
+        - "Use short name (`svc-name`) within same namespace — saves typing in exam."
+
+  right:
+    - type: yaml
+      title: Custom DNS Policy
+      text: |
+        spec:
+          dnsPolicy: None        # use custom DNS config
+          dnsConfig:
+            nameservers:
+            - 8.8.8.8
+            searches:
+            - my-ns.svc.cluster.local
+            options:
+            - name: ndots
+              value: "5"
+
+        # Most pods: dnsPolicy defaults to ClusterFirst
+        # ClusterFirst = cluster DNS first, then upstream
+
+    - type: table
+      title: dnsPolicy Options
+      headers: ["Policy", "Behaviour"]
+      rows:
+        - ["`ClusterFirst`", "Cluster DNS first, then upstream (default)"]
+        - ["`Default`", "Inherits node's DNS — no cluster DNS"]
+        - ["`None`", "Fully custom via `dnsConfig`"]
+        - ["`ClusterFirstWithHostNet`", "Use when `hostNetwork: true`"]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl exec -it POD -- nslookup svc-name"
+            - cmd: "kubectl exec -it POD -- nslookup svc.ns.svc.cluster.local"
+            - cmd: "kubectl exec -it POD -- cat /etc/resolv.conf"
+            - cmd: "kubectl get svc -n kube-system | grep dns"
+              comment: "CoreDNS svc"
+            - cmd: "kubectl run tmp --image=busybox --rm -it --restart=Never -- nslookup kubernetes.default"
+
+footer: '"Same namespace = first name only" | "Cross-namespace = first + last name" → svc.namespace | "Pod DNS = IP with dashes" | "resolv.conf is auto-filled"'

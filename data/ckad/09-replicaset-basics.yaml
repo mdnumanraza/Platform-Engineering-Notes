@@ -1,0 +1,80 @@
+topic: ckad
+chapter: "03 · ReplicaSets"
+title: ReplicaSet Basics
+page: 9
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Purpose: ensure a specified number of identical Pod replicas are always running."
+        - "`selector.matchLabels` must exactly match `template.metadata.labels` — mismatch = error."
+        - "RS adopts any existing pods that match its selector — even pods not created by it."
+        - "No rolling updates, no rollback — use a Deployment for that. RS is just the pod count mechanism."
+        - "Deleting RS also deletes its Pods by default. Use `--cascade=orphan` to keep Pods."
+        - "Output columns: DESIRED = spec.replicas, CURRENT = pods found, READY = passing readiness probe."
+
+    - type: table
+      title: Set-Based Selector Operators
+      headers: ["Operator", "Example", "Meaning"]
+      rows:
+        - ["`In`", "`app In [nginx,web]`", "value must be in list"]
+        - ["`NotIn`", "`env NotIn [test]`", "value must NOT be in list"]
+        - ["`Exists`", "`tier Exists`", "key must exist"]
+        - ["`DoesNotExist`", "`legacy DoesNotExist`", "key must NOT exist"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "In practice, always use Deployment — never create a bare ReplicaSet in real work or exams unless explicitly asked."
+        - "If asked to scale: `kubectl scale rs NAME --replicas=N` is the fastest way."
+        - "Selector mismatch is the #1 RS mistake — double-check labels match exactly."
+
+  right:
+    - type: yaml
+      title: ReplicaSet YAML
+      text: |
+        apiVersion: apps/v1
+        kind: ReplicaSet
+        metadata:
+          name: nginx-rs
+        spec:
+          replicas: 3              # desired count
+          selector:
+            matchLabels:
+              app: nginx           # MUST match template labels
+          template:                # pod template
+            metadata:
+              labels:
+                app: nginx         # MUST match selector
+            spec:
+              containers:
+              - name: nginx
+                image: nginx:1.25
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl get rs"
+              comment: "list all"
+            - cmd: "kubectl get rs -o wide"
+              comment: "with selector + images"
+            - cmd: "kubectl describe rs NAME"
+              comment: "events + counts"
+            - cmd: "kubectl scale rs NAME --replicas=5"
+            - cmd: "kubectl get pods -l app=nginx"
+              comment: "pods owned by RS"
+            - cmd: "kubectl delete rs NAME"
+              comment: "RS + all pods"
+            - cmd: "kubectl delete rs NAME --cascade=orphan"
+              comment: "RS only"
+            - cmd: "kubectl get pod NAME -o yaml | grep ownerReferences"
+
+    - type: notes
+      title: "RS vs Deployment"
+      items:
+        - "RS maintains pod count only. Deployment manages RS + adds rolling updates + rollback. Always use Deployment."
+
+footer: '"RS = the staffing agency" → always keeps headcount at target | "Selector = job description" | "RS is the engine; Deployment is the car" | "cascade=orphan = fire the manager, keep the workers"'

@@ -1,0 +1,95 @@
+topic: docker
+chapter: "Section 8"
+title: "Environment Variables & Configuration"
+page: 8
+
+columns:
+  left:
+    - type: table
+      label: "Configuration Methods"
+      headers: ["Method", "Scope", "Secret-Safe?", "Use Case"]
+      rows:
+        - ["`ENV KEY=VAL` in Dockerfile", "Build + Runtime", "NO ⚠", "Non-secret defaults"]
+        - ["`ARG NAME` in Dockerfile", "Build only", "NO ⚠", "Build variants"]
+        - ["`docker run -e KEY=VAL`", "Runtime", "Partial", "Dev/CI overrides"]
+        - ["`--env-file .env`", "Runtime", "Partial", "Local dev"]
+        - ["Mounted config file", "Runtime", "YES ✓", "Config files"]
+        - ["Secret volume mount", "Runtime", "YES ✓", "Passwords, tokens"]
+
+    - type: commands
+      label: "ENV in Dockerfile"
+      groups:
+        - items:
+            - cmd: "ENV APP_PORT=3000"
+            - cmd: "ENV LOG_LEVEL=info NODE_ENV=production"
+            - cmd: "# Visible at runtime: printenv APP_PORT"
+
+    - type: commands
+      label: "Runtime Overrides"
+      groups:
+        - title: "Single var"
+          items:
+            - cmd: "docker run -e LOG_LEVEL=debug myapp"
+        - title: "Multiple vars"
+          items:
+            - cmd: "docker run -e PORT=8080 -e DEBUG=true myapp"
+        - title: "From file"
+          items:
+            - cmd: "docker run --env-file .env myapp"
+        - title: ".env file format (no 'export', no quotes needed)"
+          items:
+            - cmd: "# DB_HOST=postgres"
+            - cmd: "# DB_PORT=5432"
+
+    - type: commands
+      label: "Config File Mounting"
+      groups:
+        - title: "Mount nginx config (read-only)"
+          items:
+            - cmd: "docker run -d -v $(pwd)/nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.25"
+        - title: "Mount app config"
+          items:
+            - cmd: "docker run -d -v /etc/myapp/config.yaml:/app/config.yaml:ro myapp:v1"
+
+  right:
+    - type: notes
+      label: "Secrets Hygiene — NEVER Do This"
+      items:
+        - "NEVER embed secrets in image layers"
+        - "`ENV DB_PASSWORD=mysecret` — visible in `docker inspect`"
+        - "`ARG API_KEY=secret` — visible in `docker history`"
+        - "Even if you delete the ENV later, the layer is still in history!"
+
+    - type: commands
+      label: "Secrets — Do This Instead"
+      groups:
+        - title: "Mount secret as a file"
+          items:
+            - cmd: "docker run -d -v /run/secrets/db_pass:/run/secrets/db_pass:ro myapp"
+            - cmd: "# Read in app: fs.readFileSync('/run/secrets/db_pass')"
+        - title: "Use secret managers"
+          items:
+            - cmd: "# HashiCorp Vault, AWS Secrets Manager, Azure Key Vault"
+
+    - type: notes
+      label: "Design Principle"
+      items:
+        - "Image = application binary + dependencies (identical everywhere, re-usable)"
+        - "Config = environment-specific (injected at runtime via env/files)"
+        - "Secrets = never in image, always injected at runtime"
+        - "This separation is the 12-Factor App principle III: Config"
+
+    - type: table
+      label: "ARG vs ENV"
+      headers: ["", "ARG", "ENV"]
+      rows:
+        - ["When", "Build time only", "Build + runtime"]
+        - ["In final image?", "NO", "YES"]
+        - ["Pass via", "`--build-arg KEY=VAL`", "`docker run -e KEY=VAL`"]
+        - ["Secrets safe?", "NO (in history)", "NO (in inspect)"]
+
+footer:
+  label: "Config Separation"
+  items:
+    - "Image = same everywhere · Config = environment-specific runtime injection · Secrets = never in image"
+    - "Both ARG and ENV are visible in image history — never use for passwords"

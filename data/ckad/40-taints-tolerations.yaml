@@ -1,0 +1,62 @@
+topic: ckad
+chapter: "13 · Scheduling"
+title: "Taints & Tolerations"
+page: 40
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Taint</strong> on a <strong>node</strong>: repels pods that don't tolerate it"
+        - "<strong>Toleration</strong> on a <strong>pod</strong>: allows pod to land on tainted nodes"
+        - "Taint ≠ guarantee placement — use nodeAffinity for that"
+        - "Control-plane has taint <code>node-role.kubernetes.io/control-plane:NoSchedule</code>"
+        - "NoExecute evicts <em>running</em> pods that don't tolerate"
+        - "<code>tolerationSeconds</code> on NoExecute: stay for N seconds before eviction"
+
+    - type: table
+      title: Taint Effects
+      headers: ["Effect", "New pods", "Existing pods"]
+      rows:
+        - ["NoSchedule", "Blocked", "Not evicted"]
+        - ["PreferNoSchedule", "Avoided", "Not evicted"]
+        - ["NoExecute", "Blocked", "Evicted if no toleration"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Remove taint: add <code>-</code> at end → <code>kubectl taint node n1 key=val:NoSchedule-</code>"
+        - "<code>operator: Exists</code> tolerates <em>any</em> value for that key"
+        - "DaemonSets auto-tolerate most built-in taints"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        # Pod tolerations
+        spec:
+          tolerations:
+          - key: gpu
+            operator: Equal
+            value: "true"
+            effect: NoSchedule
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+          - key: evict-slow
+            operator: Exists
+            effect: NoExecute
+            tolerationSeconds: 60
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl taint node worker-1 gpu=true:NoSchedule
+            - cmd: kubectl taint node worker-1 gpu=true:NoSchedule-
+              comment: remove
+            - cmd: kubectl describe node worker-1 | grep Taint
+            - cmd: kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints
+
+footer: '"Taint = bug spray on node" — repels pods | "Toleration = bug spray immunity" — pod can land anyway | "NoExecute = eviction order" — get out unless you tolerate'

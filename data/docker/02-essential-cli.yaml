@@ -1,0 +1,130 @@
+topic: docker
+chapter: "Section 2"
+title: "Essential CLI Commands"
+page: 2
+
+columns:
+  left:
+    - type: commands
+      label: "Info & System"
+      groups:
+        - items:
+            - cmd: "docker version"
+              comment: "client + engine versions"
+            - cmd: "docker info"
+              comment: "engine config, storage driver"
+            - cmd: "docker system df"
+              comment: "disk usage: images/containers/volumes"
+            - cmd: "docker system prune"
+              comment: "remove all unused objects (safe)"
+            - cmd: "docker system prune -a"
+              comment: "+ remove unused images too"
+
+    - type: commands
+      label: "Image Commands"
+      groups:
+        - items:
+            - cmd: "docker images"
+              comment: "list local images"
+            - cmd: "docker images -a"
+              comment: "include intermediate layers"
+            - cmd: "docker pull nginx:1.25"
+              comment: "pull specific tag"
+            - cmd: "docker pull nginx@sha256:…"
+              comment: "pull by digest (immutable)"
+            - cmd: "docker rmi nginx:1.25"
+              comment: "remove image (not containers)"
+            - cmd: "docker tag myapp:v1 reg/myapp:v1"
+              comment: "tag image"
+            - cmd: "docker history nginx:1.25"
+              comment: "show image layers + sizes"
+            - cmd: "docker inspect nginx:1.25"
+              comment: "full image metadata (JSON)"
+            - cmd: "docker image prune"
+              comment: "remove dangling images"
+            - cmd: "docker image prune -a"
+              comment: "remove all unused images"
+
+    - type: commands
+      label: "Inspect & Logs"
+      groups:
+        - items:
+            - cmd: "docker logs web"
+              comment: "stdout + stderr"
+            - cmd: "docker logs -f web"
+              comment: "follow (like tail -f)"
+            - cmd: "docker logs --tail 50 web"
+              comment: "last 50 lines"
+            - cmd: "docker inspect web"
+              comment: "full container metadata JSON"
+            - cmd: "docker stats"
+              comment: "live CPU/mem/net/IO"
+            - cmd: "docker stats --no-stream"
+              comment: "one snapshot"
+            - cmd: "docker top web"
+              comment: "processes inside container"
+            - cmd: "docker cp web:/app/log.txt ."
+              comment: "copy file out"
+            - cmd: "docker cp ./cfg.yml web:/app/"
+              comment: "copy file in"
+            - cmd: "docker events"
+              comment: "real-time daemon events"
+
+  right:
+    - type: commands
+      label: "Container Commands"
+      groups:
+        - items:
+            - cmd: "docker ps"
+              comment: "running containers"
+            - cmd: "docker ps -a"
+              comment: "all (including stopped)"
+            - cmd: "docker run nginx"
+              comment: "pull+create+start (foreground)"
+            - cmd: "docker run -d nginx"
+              comment: "detached (background)"
+            - cmd: "docker run -it ubuntu bash"
+              comment: "interactive + TTY"
+            - cmd: "docker run --rm nginx"
+              comment: "auto-delete on stop"
+            - cmd: "docker run --name web nginx"
+              comment: "assign name"
+            - cmd: "docker create nginx"
+              comment: "create without starting"
+            - cmd: "docker start web"
+              comment: "start stopped container"
+            - cmd: "docker stop web"
+              comment: "SIGTERM → wait → SIGKILL"
+            - cmd: "docker kill web"
+              comment: "immediate SIGKILL"
+            - cmd: "docker restart web"
+              comment: "stop + start"
+            - cmd: "docker rm web"
+              comment: "delete stopped container"
+            - cmd: "docker rm -f web"
+              comment: "force-delete running container"
+            - cmd: "docker rm $(docker ps -aq)"
+              comment: "delete ALL containers"
+
+    - type: table
+      label: "Key Distinctions"
+      headers: ["Command A", "vs", "Command B"]
+      rows:
+        - ["`docker run`", "creates + starts", "`docker create` creates only (needs `start`)"]
+        - ["`docker stop`", "SIGTERM (graceful)", "`docker kill` SIGKILL (immediate)"]
+        - ["`docker exec`", "NEW process in container", "`docker attach` connects to PID 1"]
+        - ["`docker rm`", "delete container", "`docker rmi` delete image"]
+        - ["`EXPOSE`", "docs only", "`-p` actual port map"]
+
+    - type: notes
+      label: "exec vs attach"
+      items:
+        - "`exec` requires container to be RUNNING"
+        - "`Ctrl+C` on attach may kill PID 1 and stop the container"
+        - "Detach from attach: `Ctrl+P Ctrl+Q`"
+
+footer:
+  label: "Remember"
+  items:
+    - "stop = polite SIGTERM · kill = immediate SIGKILL · rm = delete container · rmi = delete image"
+    - "exec = new process · attach = hijacks PID 1 (use exec for safety)"

@@ -1,0 +1,60 @@
+topic: ckad
+chapter: "09 · Resources"
+title: "Resource Requests & Limits"
+page: 26
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Request</strong> = guaranteed minimum — scheduler uses this to place pod"
+        - "<strong>Limit</strong> = maximum the container can use"
+        - "CPU: 1 = 1 core = 1000m. CPU throttled at limit (never killed)"
+        - "Memory: exceeding limit → <strong>OOMKilled</strong> (exit code 137)"
+        - "CPU in cores or millicores: <code>250m</code> = 0.25 cores"
+        - "Memory: <code>Mi</code> (mebibytes), <code>Gi</code> (gibibytes)"
+
+    - type: table
+      title: QoS Classes
+      headers: ["Class", "Condition", "Priority"]
+      rows:
+        - ["Guaranteed", "request = limit (both set)", "Highest"]
+        - ["Burstable", "request < limit (or only req)", "Medium"]
+        - ["BestEffort", "no requests or limits set", "Lowest (evicted first)"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Always set requests in production — scheduler needs them"
+        - "<code>kubectl top pod</code> shows actual usage vs limits"
+        - "OOMKill = memory > limit — increase limit or find memory leak"
+        - "CPU throttled = slow, not killed — harder to detect"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        containers:
+          - name: app
+            image: nginx
+            resources:
+              requests:
+                cpu: "250m"
+                memory: "128Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl top pod
+              comment: live CPU/mem usage
+            - cmd: kubectl top node
+            - cmd: kubectl describe pod POD | grep -A5 Requests
+            - cmd: kubectl describe pod POD | grep -A5 Limits
+            - cmd: kubectl set resources deploy/myapp -c=app --requests=cpu=250m,memory=128Mi
+
+footer: '"Request = reserved table" — guaranteed even if not using it | "Limit = max plates" — can''t order more | "OOMKilled = food taken away mid-meal" — exit 137'

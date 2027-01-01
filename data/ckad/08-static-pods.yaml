@@ -1,0 +1,95 @@
+topic: ckad
+chapter: "02 · Pods"
+title: Static Pods
+page: 8
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Managed by kubelet directly — not by the API Server or Scheduler."
+        - "Defined as YAML files on the node's disk in the staticPodPath directory (default: `/etc/kubernetes/manifests/`)."
+        - "Name format: `<pod-name>-<nodename>` — the node name is always appended."
+        - "`kubectl delete pod` has no effect — kubelet will recreate it immediately from the file."
+        - "To delete a static pod: `rm` the manifest file. To update: edit the file — kubelet detects the change."
+        - "Kubernetes control plane components (apiserver, etcd, scheduler) run as static pods in `kube-system`."
+        - "Find the manifest path: `cat /var/lib/kubelet/config.yaml | grep staticPodPath`."
+
+    - type: table
+      title: Static vs Regular Pod
+      headers: ["", "Static", "Regular"]
+      rows:
+        - ["Managed by", "kubelet (directly)", "Scheduler + kubelet"]
+        - ["Defined in", "File on node disk", "API Server (etcd)"]
+        - ["`kubectl delete`", "No effect ❌", "Deletes it ✅"]
+        - ["Delete method", "`rm manifest file`", "`kubectl delete pod`"]
+        - ["Name suffix", "`-<nodename>`", "`-<random>`"]
+        - ["Needs API Server?", "No", "Yes"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Identify static pods by name: they end with the node name (e.g., `kube-apiserver-controlplane`)."
+        - "Confirm via ownerReferences — static pods are owned by a `Node`, not a ReplicaSet: `kubectl get pod NAME -o jsonpath='{.metadata.ownerReferences[0].kind}'`"
+        - "Always check `staticPodPath` before placing files — it may not be `/etc/kubernetes/manifests/` on all nodes."
+        - "Control plane Pods in `kube-system` are static pods — edit their manifests to change their config."
+
+  right:
+    - type: flow
+      title: Key Paths
+      text: |
+        Manifest directory:
+          /etc/kubernetes/manifests/
+
+        kubelet config:
+          /var/lib/kubelet/config.yaml
+
+        Find staticPodPath:
+          grep staticPodPath /var/lib/kubelet/config.yaml
+
+    - type: yaml
+      title: Create a Static Pod
+      text: |
+        # Step 1: Generate YAML
+        kubectl run my-pod --image=nginx \
+          --dry-run=client -o yaml > pod.yaml
+
+        # Step 2: Copy to manifests dir (on target node)
+        cp pod.yaml /etc/kubernetes/manifests/my-pod.yaml
+        # kubelet starts it automatically
+
+        # To delete:
+        rm /etc/kubernetes/manifests/my-pod.yaml
+
+        # Or write directly:
+        cat > /etc/kubernetes/manifests/my-pod.yaml << 'EOF'
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: my-pod
+        spec:
+          containers:
+          - name: nginx
+            image: nginx
+        EOF
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - title: "Find & Identify"
+          items:
+            - cmd: "kubectl get pods -A"
+              comment: "look for -nodename suffix"
+            - cmd: "kubectl get pod NAME -o jsonpath='{.metadata.ownerReferences[0].kind}'"
+            - cmd: "grep staticPodPath /var/lib/kubelet/config.yaml"
+        - title: Manage
+          items:
+            - cmd: "ls /etc/kubernetes/manifests/"
+              comment: "list static pod files"
+            - cmd: "rm /etc/kubernetes/manifests/pod.yaml"
+              comment: "delete static pod"
+            - cmd: "vim /etc/kubernetes/manifests/pod.yaml"
+              comment: "update (live reload)"
+
+footer: '"Static = stuck to the node''s wall" | "Node stamps its name on static pods" | "Can''t evict the landlord''s furniture" → kubectl delete has no effect | "Remove the blueprint = pod disappears"'

@@ -1,0 +1,97 @@
+topic: ckad
+chapter: "02 · Pods"
+title: Init Containers
+page: 7
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Init containers run before app containers, sequentially, and must exit 0 — if any fails, the Pod restarts (per `restartPolicy`)."
+        - "App containers do not start until all init containers complete successfully."
+        - "Most common use: wait for a dependency (DB, service, config) before the app starts."
+        - "Init containers run in `spec.initContainers[]`, app containers in `spec.containers[]`."
+        - "They can share data with app containers via a shared `emptyDir` volume."
+        - "Init containers can use different images — e.g., use `busybox` for a wait script even if your app uses a custom image."
+
+    - type: table
+      title: Init Container Status
+      headers: ["Status", "Meaning"]
+      rows:
+        - ["`Init:0/2`", "0 of 2 init containers complete"]
+        - ["`Init:1/2`", "1 of 2 done, waiting on 2nd"]
+        - ["`PodInitializing`", "All done, app container starting"]
+        - ["`Init:Error`", "Init container failed (exit ≠ 0)"]
+        - ["`Init:CrashLoopBackOff`", "Init container keeps crashing"]
+
+    - type: table
+      title: Init vs App Container
+      headers: ["", "Init", "App"]
+      rows:
+        - ["Runs", "Before app", "During app lifetime"]
+        - ["Duration", "Completes & exits", "Runs indefinitely"]
+        - ["Ordering", "Sequential", "Concurrent"]
+        - ["Blocks app?", "Yes", "No"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Debug init container logs with `-c INIT-NAME` — they exist only while running or just after failure."
+        - "Pod stuck in `Init:0/1`? The init container is still running or waiting. Check its logs."
+        - "The wait-for-service pattern is very common in CKAD — memorize the `nc -z HOST PORT` script."
+
+  right:
+    - type: yaml
+      title: Init Container YAML
+      text: |
+        spec:
+          initContainers:        # runs first, sequentially
+          - name: wait-for-db
+            image: busybox:1.36
+            command: ['sh','-c',
+              'until nc -z db-svc 5432;
+               do echo waiting; sleep 2; done']
+
+          - name: init-config      # runs after first
+            image: busybox
+            command: ['sh','-c','echo cfg > /shared/config']
+            volumeMounts:
+            - name: shared
+              mountPath: /shared
+
+          containers:             # starts after ALL init done
+          - name: app
+            image: my-app
+            volumeMounts:
+            - name: shared
+              mountPath: /config
+
+          volumes:
+          - name: shared
+            emptyDir: {}
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl logs NAME -c INIT-CONTAINER-NAME"
+            - cmd: "kubectl logs NAME -c INIT-NAME --previous"
+              comment: "after failure"
+            - cmd: "kubectl exec -it NAME -c INIT-NAME -- sh"
+              comment: "while running"
+            - cmd: "kubectl describe pod NAME | grep -A20 'Init Containers'"
+            - cmd: "kubectl get pod NAME -o jsonpath='{.spec.initContainers[*].name}'"
+
+    - type: flow
+      title: Execution Order
+      text: |
+        initContainers[0] runs → exits 0
+               ↓
+        initContainers[1] runs → exits 0
+               ↓
+          (all init done)
+               ↓
+        containers[] all start (concurrently)
+
+footer: '"Prep cooks work one at a time" → init containers are sequential | "Restaurant doesn''t open till prep is done" | "nc -z HOST PORT = knock without entering"'

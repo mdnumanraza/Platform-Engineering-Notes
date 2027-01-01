@@ -1,0 +1,77 @@
+topic: Linux
+chapter: "01 · Getting Started"
+title: "Linux vs Windows & Core Architecture"
+page: 1
+
+columns:
+  left:
+    - type: notes
+      label: "Why Linux over Windows"
+      icon: "🐧"
+      items:
+        - "<strong>Free & Open Source</strong> — no licensing fees, reduces operational costs significantly."
+        - "<strong>Better Resource Utilization</strong> — lightweight, consumes fewer system resources than Windows."
+        - "<strong>High Scalability</strong> — scales from embedded systems to enterprise data centers without degradation."
+        - "<strong>Less Vulnerable to Malware</strong> — strong user privilege separation makes it more secure."
+        - "<strong>Frequent Transparent Updates</strong> — security patches without requiring frequent reboots."
+        - "<strong>High Stability</strong> — Linux systems can run for years without crashes, ensuring better uptime."
+
+    - type: flow
+      label: "Core Linux Architecture Layers"
+      icon: "🏗"
+      content: |
+        +--------------------------------------------------+
+        | User Applications (Vim, Docker, Apache, etc.)   |
+        +--------------------------------------------------+
+        | Shell (Bash, Zsh, Fish, etc.)      ← Part of OS |
+        +--------------------------------------------------+
+        | System Libraries (glibc, OpenSSL)  ← Part of OS |
+        +--------------------------------------------------+
+        | System Utilities (ls, grep, etc.)  ← Part of OS |
+        +--------------------------------------------------+
+        | Linux Kernel (Process/Memory/FS/Net) ← Core OS  |
+        +--------------------------------------------------+
+        | Hardware (CPU, RAM, Disk, Network)               |
+        +--------------------------------------------------+
+
+  right:
+    - type: notes
+      label: "Kernel Responsibilities"
+      icon: "⚙"
+      items:
+        - "<strong>Process Management</strong> — schedules processes and handles multitasking."
+        - "<strong>Memory Management</strong> — allocates and deallocates RAM efficiently."
+        - "<strong>Device Drivers</strong> — interface between software and hardware."
+        - "<strong>File System Management</strong> — manages how data is stored and retrieved."
+        - "<strong>Network Management</strong> — handles communication between systems."
+
+    - type: table
+      label: "Shell Types"
+      icon: "💻"
+      headers: ["Shell", "Notes"]
+      rows:
+        - ["Bash", "Most common default shell on Linux"]
+        - ["Zsh", "Extended Bash, used by macOS default"]
+        - ["Fish", "User-friendly, auto-suggestions"]
+        - ["Dash", "Lightweight, used for scripts"]
+        - ["Ksh", "Korn shell, older UNIX systems"]
+
+    - type: table
+      label: "Popular Distros"
+      icon: "📦"
+      headers: ["Distro", "Use Case"]
+      rows:
+        - ["Ubuntu", "Beginner-friendly, server & desktop"]
+        - ["Debian", "Stable base for other distros"]
+        - ["Fedora", "Cutting-edge, before RHEL"]
+        - ["Arch Linux", "Lightweight, advanced users"]
+        - ["Kali Linux", "Cybersecurity & pen testing"]
+        - ["Alpine Linux", "Minimal, used in containers"]
+        - ["AlmaLinux", "RHEL replacement (CentOS successor)"]
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Kernel</strong> = core that talks to hardware"
+    - "<strong>Shell</strong> = your interface to the kernel (translator)"
+    - "<strong>Ubuntu</strong> = easy start | <strong>Alpine</strong> = containers | <strong>Kali</strong> = security"

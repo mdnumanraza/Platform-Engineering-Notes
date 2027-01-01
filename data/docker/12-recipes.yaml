@@ -1,0 +1,97 @@
+topic: docker
+chapter: "Section 12"
+title: "Command Recipes & Interview Quick-Ref"
+page: 12
+
+columns:
+  left:
+    - type: commands
+      label: "Copy-Ready Recipes"
+      groups:
+        - title: "Run interactively (auto-delete on exit)"
+          items:
+            - cmd: "docker run -it --rm ubuntu:22.04 bash"
+        - title: "Detached with auto-restart + limits"
+          items:
+            - cmd: "docker run -d --name app --restart unless-stopped -p 8080:3000 -e NODE_ENV=prod --memory 512m --cpus 1.0 myapp:v1"
+        - title: "Enter running container"
+          items:
+            - cmd: "docker exec -it app bash"
+        - title: "Follow logs (last 100 lines)"
+          items:
+            - cmd: "docker logs -f --tail 100 app"
+        - title: "Copy file out of container"
+          items:
+            - cmd: "docker cp app:/app/app.log ./app.log"
+        - title: "Named volume mount"
+          items:
+            - cmd: "docker run -d -v pgdata:/var/lib/postgresql/data postgres:15"
+        - title: "User-defined network setup"
+          items:
+            - cmd: "docker network create mynet"
+            - cmd: "docker run -d --network mynet --name db postgres:15"
+            - cmd: "docker run -d --network mynet --name api -p 8080:3000 myapp:v1"
+        - title: "Tag and push to registry"
+          items:
+            - cmd: "docker tag myapp:v1 ghcr.io/user/myapp:v1"
+            - cmd: "docker login ghcr.io"
+            - cmd: "docker push ghcr.io/user/myapp:v1"
+        - title: "Diagnose exit"
+          items:
+            - cmd: "docker ps -a"
+              comment: "exit code"
+            - cmd: "docker logs app"
+              comment: "crash output"
+            - cmd: "docker inspect app | grep -A5 '\"State\"'"
+              comment: "OOMKilled?"
+        - title: "Safe cleanup"
+          items:
+            - cmd: "docker system prune"
+              comment: "stopped containers + dangling"
+            - cmd: "docker system prune -a"
+              comment: "+ all unused images"
+            - cmd: "docker volume prune"
+              comment: "unused volumes (careful!)"
+
+  right:
+    - type: tips
+      label: "Interview Quick-Ref (25 Q&A)"
+      items:
+        - "run vs create — `run` = create+start; `create` = create only (needs `start`)"
+        - "stop vs kill — `stop` SIGTERM (graceful); `kill` SIGKILL (immediate)"
+        - "exec vs attach — `exec` = new process; `attach` = connects to PID 1"
+        - "rm vs rmi — `rm` = delete container; `rmi` = delete image"
+        - "EXPOSE vs -p — EXPOSE = docs only; `-p` = actual port mapping"
+        - "CMD vs ENTRYPOINT — CMD overridable; ENTRYPOINT fixed executable"
+        - "ENV vs ARG — ENV = runtime visible; ARG = build time only"
+        - "COPY vs ADD — COPY=simple; ADD=tar+URL (prefer COPY)"
+        - "Volume vs bind mount — volume = Docker manages; bind = host path"
+        - "Why not secrets in Dockerfile — visible in `docker history` + inspect"
+        - "What is PID 1 — main process; container lives/dies with it"
+        - "What is a layer — read-only FS snapshot from each build instruction"
+        - "Tag vs digest — tag is mutable; digest is immutable SHA256"
+        - "User-defined vs default bridge — user-defined has DNS by container name"
+        - "Build context — directory sent to daemon at `docker build`"
+        - "Exit 137 — SIGKILL; usually OOM or explicit kill"
+        - "Exit 143 — SIGTERM; graceful stop"
+        - "OOM check — `docker inspect` → `OOMKilled: true`"
+        - "Override CMD — append after image name: `docker run img mycommand`"
+        - "Override ENTRYPOINT — `--entrypoint /bin/sh`"
+        - "system prune -a — removes all stopped containers + all unused images"
+
+    - type: notes
+      label: "Common Mistakes"
+      items:
+        - "Using `latest` tag in production — unpredictable updates"
+        - "Storing passwords in `ENV` / `ARG` — exposed in history"
+        - "Running as root when unnecessary"
+        - "`CMD node app.js` (shell form) — signals don't reach app"
+        - "EXPOSE without `-p` — port NOT accessible from host"
+        - "App listening on `127.0.0.1` — not reachable from other containers"
+        - "No `.dockerignore` — huge build context, potential secret leak"
+        - "`COPY . .` before `RUN npm install` — busts cache every change"
+
+footer:
+  label: "Docker Field Guide"
+  items:
+    - "Docker Field Guide · 12 Sections · 150+ Commands · DevOps-ready reference"

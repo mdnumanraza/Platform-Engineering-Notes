@@ -1,0 +1,78 @@
+topic: ckad
+chapter: "04 · Deployments"
+title: Rollback
+page: 12
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Every `spec.template` change creates a new revision — Kubernetes keeps old ReplicaSets (scaled to 0) for rollback."
+        - "`revisionHistoryLimit` controls how many old RS are kept. Default: 10."
+        - "`kubectl rollout undo` reverts to the previous revision (revision N-1)."
+        - "`kubectl rollout undo --to-revision=N` reverts to a specific revision number."
+        - "A rollback is itself a new rollout — you can watch its status with `kubectl rollout status`."
+        - "Only `spec.template` changes create revisions — scaling (`spec.replicas`) does NOT create a new revision."
+
+    - type: flow
+      title: Revision History
+      text: |
+        REVISION  CHANGE-CAUSE
+        1         Initial deploy (nginx:1.24)
+        2         Image update  (nginx:1.25)
+        3         Image update  (nginx:1.26) ← current
+
+        kubectl rollout undo       → goes back to revision 2
+        kubectl rollout undo --to-revision=1 → back to revision 1
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Check history before rolling back — confirm which revision has the config you want: `kubectl rollout history deploy NAME`"
+        - "Inspect a specific revision: `kubectl rollout history deploy NAME --revision=2`"
+        - "A rollback after a bad image push is a common CKAD task — practice the 3-command flow: history → undo → status."
+
+  right:
+    - type: yaml
+      title: Revision History Limit
+      text: |
+        spec:
+          revisionHistoryLimit: 5  # keep 5 old RS (default 10)
+          replicas: 3
+          ...
+
+        # Annotate reason for rollout (good practice):
+        kubectl annotate deploy NAME \
+          kubernetes.io/change-cause="upgraded to 1.26"
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - title: History
+          items:
+            - cmd: "kubectl rollout history deploy NAME"
+              comment: "list revisions"
+            - cmd: "kubectl rollout history deploy NAME --revision=2"
+              comment: "inspect"
+        - title: Rollback
+          items:
+            - cmd: "kubectl rollout undo deploy NAME"
+              comment: "to previous"
+            - cmd: "kubectl rollout undo deploy NAME --to-revision=1"
+              comment: "to specific"
+            - cmd: "kubectl rollout status deploy NAME"
+              comment: "watch rollback"
+        - title: Verify
+          items:
+            - cmd: "kubectl get deploy NAME -o jsonpath='{.spec.template.spec.containers[0].image}'"
+            - cmd: "kubectl get rs"
+              comment: "see which RS is now active"
+            - cmd: "kubectl describe deploy NAME | grep Image"
+
+    - type: notes
+      title: Important
+      items:
+        - "Scaling does NOT create a new revision. Only `spec.template` changes (image, env, resources) do."
+
+footer: '"Old RS at 0 = parked ambulance" → ready to bring back | "undo = one step back" → reverts to N-1 | "--to-revision = time machine" | "scaling ≠ new revision"'

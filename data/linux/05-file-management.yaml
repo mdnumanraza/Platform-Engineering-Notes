@@ -1,0 +1,121 @@
+topic: Linux
+chapter: "05 · File Management"
+title: "File & Directory Commands"
+page: 5
+
+columns:
+  left:
+    - type: commands
+      label: "Navigation & Directory"
+      icon: "📂"
+      groups:
+        - title: "Navigate"
+          items:
+            - cmd: "pwd"
+              comment: "print current working directory"
+            - cmd: "ls -lah"
+              comment: "list all files, long format, human sizes"
+            - cmd: "cd /path/to/dir"
+              comment: "change directory (absolute)"
+            - cmd: "cd -"
+              comment: "go back to previous directory"
+            - cmd: "cd ~"
+              comment: "go to your home directory"
+        - title: "Create & Remove"
+          items:
+            - cmd: "mkdir new_folder"
+              comment: "create a directory"
+            - cmd: "mkdir -p a/b/c"
+              comment: "create nested dirs in one shot"
+            - cmd: "rmdir empty_folder"
+              comment: "remove an empty directory"
+            - cmd: "rm file.txt"
+              comment: "delete a file"
+            - cmd: "rm -r folder"
+              comment: "delete folder and all contents"
+            - cmd: "rm -rf folder"
+              comment: "force delete (no prompts — careful!)"
+
+    - type: commands
+      label: "Copy, Move & Rename"
+      icon: "📋"
+      groups:
+        - items:
+            - cmd: "cp file1.txt file2.txt"
+              comment: "copy a file"
+            - cmd: "cp -r dir1 dir2"
+              comment: "copy directory recursively"
+            - cmd: "mv old_name new_name"
+              comment: "move or rename file/directory"
+
+  right:
+    - type: commands
+      label: "View File Content"
+      icon: "👁"
+      groups:
+        - items:
+            - cmd: "cat file.txt"
+              comment: "display full file content"
+            - cmd: "tac file.txt"
+              comment: "display content in reverse order"
+            - cmd: "less file.txt"
+              comment: "scroll through file (q to quit)"
+            - cmd: "more file.txt"
+              comment: "paginate forward only"
+            - cmd: "head -n 10 file.txt"
+              comment: "first 10 lines"
+            - cmd: "tail -n 10 file.txt"
+              comment: "last 10 lines"
+            - cmd: "tail -f /var/log/syslog"
+              comment: "follow file in real-time (live logs)"
+
+    - type: commands
+      label: "Create & Edit Files"
+      icon: "✏"
+      groups:
+        - items:
+            - cmd: "touch file.txt"
+              comment: "create empty file or update timestamp"
+            - cmd: "nano file.txt"
+              comment: "simple terminal editor"
+            - cmd: "vi file.txt"
+              comment: "powerful editor (see VI page)"
+            - cmd: "echo 'Hello' > file.txt"
+              comment: "write to file (overwrites)"
+            - cmd: "echo 'Hello' >> file.txt"
+              comment: "append to file (keeps existing)"
+            - cmd: "> file.txt"
+              comment: "empty a file without deleting"
+
+    - type: commands
+      label: "Search & Find"
+      icon: "🔍"
+      groups:
+        - items:
+            - cmd: "find /etc -name '*.conf'"
+              comment: "find files by name pattern"
+            - cmd: "find . -type f -size +10M"
+              comment: "find files larger than 10MB"
+            - cmd: "grep -r 'error' /var/log/"
+              comment: "search text recursively in files"
+            - cmd: "grep -n 'pattern' file.txt"
+              comment: "show line numbers of matches"
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "Reuse last argument of previous command:"
+        - cmd: "ls /very/long/path && cd !$"
+        - "Watch a log file live:"
+        - cmd: "tail -f /var/log/syslog"
+        - "Find biggest directories:"
+        - cmd: "du -sh */ | sort -rh | head -10"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>cp</strong> = copy | <strong>mv</strong> = move/rename | <strong>rm</strong> = delete"
+    - "<strong>></strong> = overwrite | <strong>>></strong> = append"
+    - "<strong>tail -f</strong> = follow (live log watching)"
+    - "<strong>find</strong> = search by filename | <strong>grep</strong> = search inside files"

@@ -1,0 +1,101 @@
+topic: docker
+chapter: "Section 5"
+title: "Image Layers, Build Cache & Registry"
+page: 5
+
+columns:
+  left:
+    - type: notes
+      label: "How Layers Work"
+      items:
+        - "Each `FROM`, `RUN`, `COPY`, `ADD` creates a read-only layer."
+        - "Layers are content-addressed (SHA256) and cached by Docker."
+        - "Cache invalidated when instruction text OR its inputs change."
+        - "Once a cache miss occurs, all subsequent layers rebuild."
+        - "Layers are shared across images — pulling an image only downloads missing layers."
+
+    - type: yaml
+      label: "Cache-Friendly Layer Order"
+      text: |
+        # BAD — COPY . . early = cache busts on any file change
+        COPY . .
+        RUN npm install
+
+        # GOOD — deps first (rarely change), code after
+        COPY package*.json ./
+        RUN npm install
+        COPY . .          # only this layer re-runs on code change
+
+    - type: notes
+      label: "Multi-Stage Build Benefits"
+      items:
+        - "Final image contains only what you explicitly `COPY --from=stagename`."
+        - "Build tools, compilers, test deps stay in earlier stages and are discarded."
+        - "Results in dramatically smaller, more secure production images."
+        - "Build all stages: `docker build -t myapp .` (default = last stage)"
+        - "Build up to stage: `docker build --target builder -t myapp-dev .`"
+
+    - type: commands
+      label: "Build Commands"
+      groups:
+        - items:
+            - cmd: "docker build -t myapp:v1.0 ."
+            - cmd: "docker build -t myapp:v1.0 -f Dockerfile.prod ."
+            - cmd: "docker build --no-cache -t myapp:v1.0 ."
+            - cmd: "docker build --target builder -t myapp-dev ."
+            - cmd: "docker build --build-arg VERSION=1.2 -t myapp ."
+            - cmd: "docker history myapp:v1.0"
+              comment: "show layers + sizes"
+            - cmd: "docker inspect myapp:v1.0"
+              comment: "full image metadata"
+
+  right:
+    - type: flow
+      label: "Image Naming Convention"
+      text: |
+        registry/repository:tag@digest
+
+        docker.io/library/nginx:1.25.3@sha256:abc123...
+        │          │       │      │     │
+        registry   owner   name   tag   digest
+
+        registry  = docker.io (default), gcr.io, ghcr.io, ecr
+        library/  = official Docker Hub images
+        tag       = MUTABLE label (latest can change!)
+        digest    = IMMUTABLE SHA256 of exact content
+
+    - type: commands
+      label: "Build & Publish Workflow"
+      groups:
+        - title: "1. Build"
+          items:
+            - cmd: "docker build -t myapp:v1.0 ."
+        - title: "2. Tag for registry"
+          items:
+            - cmd: "docker tag myapp:v1.0 ghcr.io/user/myapp:v1.0"
+        - title: "3. Login"
+          items:
+            - cmd: "docker login ghcr.io"
+        - title: "4. Push"
+          items:
+            - cmd: "docker push ghcr.io/user/myapp:v1.0"
+        - title: "5. Pull on another host"
+          items:
+            - cmd: "docker pull ghcr.io/user/myapp:v1.0"
+        - title: "Pin to digest (immutable)"
+          items:
+            - cmd: "docker pull nginx:1.25.3@sha256:abc123..."
+
+    - type: table
+      label: "Tag vs Digest"
+      headers: ["", "Tag", "Digest"]
+      rows:
+        - ["Mutable?", "YES — can be re-pushed", "NO — content-addressed"]
+        - ["Use in prod?", "Risky for `latest`", "Best for critical deploys"]
+        - ["Example", "`nginx:1.25`", "`nginx@sha256:abc`"]
+
+footer:
+  label: "Cache Rule"
+  items:
+    - "Put slow, stable layers first (deps install) and fast-changing layers last (source code copy)"
+    - "latest tag is mutable — a re-push can silently change what you deploy"

@@ -1,0 +1,97 @@
+topic: docker
+chapter: "Section 6"
+title: "Storage — Volumes & Bind Mounts"
+page: 6
+
+columns:
+  left:
+    - type: table
+      label: "Storage Types"
+      headers: ["Type", "Managed By", "Persists After rm?", "Use Case"]
+      rows:
+        - ["Named Volume", "Docker", "YES", "Databases, app data"]
+        - ["Bind Mount", "Host OS", "YES (host path)", "Dev, config inject"]
+        - ["Anonymous Vol", "Docker", "NO", "Temp scratch space"]
+        - ["tmpfs", "Memory", "NO", "Sensitive ephemeral"]
+
+    - type: commands
+      label: "Volume Commands"
+      groups:
+        - items:
+            - cmd: "docker volume create mydata"
+            - cmd: "docker volume ls"
+            - cmd: "docker volume inspect mydata"
+            - cmd: "docker volume rm mydata"
+            - cmd: "docker volume prune"
+              comment: "removes all unused volumes"
+
+    - type: flow
+      label: "Storage Diagram"
+      text: |
+        Host filesystem
+         /var/lib/docker/volumes/mydata/_data
+                │  (managed by Docker)
+                │
+          ┌─────▼───────────────────┐
+          │   Container              │
+          │   /var/lib/mysql  ◄──── │── named volume: mydata
+          │   /app            ◄──── │── bind mount: ./src
+          │   /tmp            ◄──── │── tmpfs (memory only)
+          │   (writable layer)       │
+          └─────────────────────────┘
+          Container writable layer: lost on docker rm
+
+    - type: notes
+      label: "Volume vs Bind Mount"
+      items:
+        - "Volume — Docker manages location; portable across hosts; preferred for databases"
+        - "Bind mount — you control exact host path; great for dev (live reload) and config injection"
+        - "Both survive `docker stop` and `docker rm`"
+        - "`docker rm -v` removes anonymous volumes only"
+
+  right:
+    - type: commands
+      label: "Mount Syntax Examples"
+      groups:
+        - title: "Named volume"
+          items:
+            - cmd: "docker run -v mydata:/var/lib/mysql mysql:8"
+        - title: "Bind mount (absolute path)"
+          items:
+            - cmd: "docker run -v /home/user/app:/app node:20"
+        - title: "Bind mount (current dir)"
+          items:
+            - cmd: "docker run -v $(pwd):/app node:20"
+        - title: "Read-only bind mount"
+          items:
+            - cmd: "docker run -v $(pwd)/config:/app/config:ro app"
+        - title: "tmpfs"
+          items:
+            - cmd: "docker run --tmpfs /tmp:size=100m app"
+        - title: "--mount syntax (explicit)"
+          items:
+            - cmd: "docker run --mount type=volume,source=mydata,target=/data app"
+            - cmd: "docker run --mount type=bind,source=$(pwd),target=/app app"
+
+    - type: commands
+      label: "Database Example"
+      groups:
+        - title: "Start postgres with persistent data"
+          items:
+            - cmd: "docker volume create pgdata"
+            - cmd: "docker run -d --name db -e POSTGRES_PASSWORD=secret -v pgdata:/var/lib/postgresql/data postgres:15"
+            - cmd: "# Data in pgdata survives: docker stop db, docker rm db"
+
+    - type: notes
+      label: "Gotchas"
+      items:
+        - "Bind mount requires absolute path on host (use `$(pwd)` for relative)"
+        - "File ownership matters — container user may not own host files"
+        - "`docker volume prune` is destructive — removes ALL unused volumes"
+        - "Anonymous volumes from `VOLUME` in Dockerfile get random names"
+
+footer:
+  label: "Persistence Rule"
+  items:
+    - "Container's own writable layer = lost on docker rm · Named volumes + bind mounts = persist"
+    - "Use named volumes for databases, bind mounts for dev, tmpfs for secrets in memory"

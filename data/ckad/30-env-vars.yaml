@@ -1,0 +1,59 @@
+topic: ckad
+chapter: "10 · Workload Config"
+title: Environment Variables
+page: 30
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "Env vars are injected into containers at runtime"
+        - "Sources: <strong>literal</strong> value, <strong>ConfigMap</strong>, <strong>Secret</strong>, <strong>fieldRef</strong> (pod metadata), <strong>resourceFieldRef</strong>"
+        - "<code>envFrom</code>: load ALL keys from ConfigMap or Secret at once"
+        - "<code>fieldRef</code>: inject pod name, namespace, IP, node name from downward API"
+        - "Env vars from Secrets stay in memory — never written to disk"
+        - "Use <code>kubectl set env</code> for quick imperative changes"
+
+    - type: table
+      title: Sources
+      headers: ["Source", "Field"]
+      rows:
+        - ["Literal", "value: \"production\""]
+        - ["ConfigMap key", "configMapKeyRef"]
+        - ["Secret key", "secretKeyRef"]
+        - ["Pod field", "fieldRef.fieldPath"]
+        - ["Resource field", "resourceFieldRef"]
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        env:
+          - name: APP_ENV
+            value: "production"
+          - name: DB_PASS
+            valueFrom:
+              secretKeyRef:
+                name: db-secret
+                key: DB_PASS
+          - name: MY_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+        envFrom:
+          - configMapRef:
+              name: app-config
+          - secretRef:
+              name: db-secret
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl set env deploy/myapp KEY=value
+            - cmd: kubectl set env deploy/myapp --from=configmap/app-config
+            - cmd: kubectl exec -it POD -- env | grep DB
+            - cmd: kubectl exec -it POD -- printenv APP_ENV
+
+footer: '"env = pod''s system environment" — process reads it at startup | "fieldRef = pod knows about itself" — downward API | "envFrom = dump all keys" — convenient but risk of key conflicts'

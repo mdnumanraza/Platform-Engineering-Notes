@@ -1,0 +1,68 @@
+topic: ckad
+chapter: "14 · Package Mgmt"
+title: Kustomize Deep Dive
+page: 55
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Kustomize</strong> = template-free config customization. You write plain YAML and overlay diffs — no {{ }} syntax"
+        - "<strong>Base</strong> = shared baseline YAML (deployment, service, etc.) that never changes"
+        - "<strong>Overlay</strong> = environment-specific patch folder (dev/staging/prod). Each overlay references the base and adds diffs"
+        - "kustomization.yaml in each folder is the control file — lists resources and transformations"
+        - "Built into kubectl: kubectl apply -k ./overlays/prod"
+        - "<strong>commonLabels</strong>: add labels to all resources. <strong>images</strong>: swap image tags without editing YAML"
+        - "<strong>namePrefix / nameSuffix</strong>: prepend/append to all resource names"
+        - "<strong>patches</strong>: surgical edits to specific fields using strategicMerge or JSON 6902"
+    - type: table
+      title: Patch Types
+      headers: ["Type", "Format", "Use For"]
+      rows:
+        - ["strategicMerge", "Partial YAML", "Simple field overrides"]
+        - ["json6902", "JSON Patch ops", "Add/remove/replace precisely"]
+  right:
+    - type: yaml
+      title: Directory Layout
+      text: |
+        k8s/
+        ├── base/
+        │   ├── kustomization.yaml
+        │   ├── deployment.yaml
+        │   └── service.yaml
+        └── overlays/
+            ├── dev/
+            │   └── kustomization.yaml
+            └── prod/
+                ├── kustomization.yaml
+                └── replicas-patch.yaml
+    - type: yaml
+      title: overlays/prod/kustomization.yaml
+      text: |
+        resources:
+          - ../../base
+        namePrefix: prod-
+        commonLabels:
+          env: production
+        images:
+          - name: myapp
+            newTag: v2.1.0
+        patches:
+          - path: replicas-patch.yaml
+        # replicas-patch.yaml (strategicMerge)
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: myapp
+        spec:
+          replicas: 5
+    - type: commands
+      title: Commands
+      groups:
+        - items:
+            - cmd: "kubectl apply -k ./overlays/prod"
+            - cmd: "kubectl kustomize ./overlays/prod"
+              comment: "preview rendered YAML"
+            - cmd: "kustomize build ./overlays/prod | kubectl apply -f -"
+            - cmd: "kustomize edit set image myapp=myapp:v3"
+footer: '"Base = apartment floor plan" — same layout for every unit | "Overlay = tenant customizations" — different furniture per env | "No {{ }} = no templating" — just YAML patches on top of YAML'

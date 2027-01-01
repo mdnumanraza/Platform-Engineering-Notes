@@ -1,0 +1,92 @@
+topic: Linux
+chapter: "06 · VI Editor"
+title: "VI / Vim Shortcuts"
+page: 6
+
+columns:
+  left:
+    - type: notes
+      label: "Three Modes — the Key to VI"
+      icon: "📋"
+      items:
+        - "<strong>Normal Mode</strong> — default on open. Navigation and commands. Press <code>Esc</code> to get here."
+        - "<strong>Insert Mode</strong> — text editing. Press <code>i</code> to enter, <code>Esc</code> to exit."
+        - "<strong>Command Mode</strong> — save, quit, search. Press <code>:</code> from Normal mode."
+        - "Stuck? <strong>Press <code>Esc</code> multiple times</strong> to get back to Normal mode."
+
+    - type: table
+      label: "Navigation (Normal Mode)"
+      icon: "🧭"
+      headers: ["Key", "Action"]
+      rows:
+        - ["<code>h j k l</code>", "← ↓ ↑ → (arrow keys)"]
+        - ["<code>w</code>", "Move to next word"]
+        - ["<code>b</code>", "Move to previous word"]
+        - ["<code>0</code>", "Beginning of line"]
+        - ["<code>$</code>", "End of line"]
+        - ["<code>gg</code>", "Go to start of file"]
+        - ["<code>G</code>", "Go to end of file"]
+        - ["<code>:n</code>", "Go to line number n"]
+
+    - type: table
+      label: "Insert Mode Keys"
+      icon: "✏"
+      headers: ["Key", "Action"]
+      rows:
+        - ["<code>i</code>", "Insert before cursor"]
+        - ["<code>I</code>", "Insert at beginning of line"]
+        - ["<code>a</code>", "Append after cursor"]
+        - ["<code>A</code>", "Append at end of line"]
+        - ["<code>o</code>", "Open new line below"]
+        - ["<code>O</code>", "Open new line above"]
+        - ["<code>Esc</code>", "Exit insert mode → Normal"]
+
+  right:
+    - type: table
+      label: "Edit & Delete (Normal Mode)"
+      icon: "✂"
+      headers: ["Key", "Action"]
+      rows:
+        - ["<code>x</code>", "Delete character under cursor"]
+        - ["<code>dw</code>", "Delete word"]
+        - ["<code>dd</code>", "Delete entire line"]
+        - ["<code>d$</code>", "Delete to end of line"]
+        - ["<code>u</code>", "Undo last action"]
+        - ["<code>Ctrl+r</code>", "Redo undone change"]
+        - ["<code>yy</code>", "Copy (yank) current line"]
+        - ["<code>yw</code>", "Copy (yank) word"]
+        - ["<code>p</code>", "Paste after cursor"]
+        - ["<code>P</code>", "Paste before cursor"]
+
+    - type: table
+      label: "Save, Quit & Files (Command Mode)"
+      icon: "💾"
+      headers: ["Command", "Action"]
+      rows:
+        - ["<code>:w</code>", "Save file"]
+        - ["<code>:wq</code>", "Save and quit"]
+        - ["<code>:q!</code>", "Quit WITHOUT saving"]
+        - ["<code>:e filename</code>", "Open a new file"]
+        - ["<code>:split file</code>", "Split screen horizontally"]
+        - ["<code>:vsplit file</code>", "Split screen vertically"]
+        - ["<code>Ctrl+w+w</code>", "Switch between split panes"]
+
+    - type: table
+      label: "Search & Replace"
+      icon: "🔍"
+      headers: ["Command", "Action"]
+      rows:
+        - ["<code>/pattern</code>", "Search forward for pattern"]
+        - ["<code>?pattern</code>", "Search backward"]
+        - ["<code>n</code>", "Next match (forward)"]
+        - ["<code>N</code>", "Previous match (backward)"]
+        - ["<code>:%s/old/new/g</code>", "Replace ALL occurrences in file"]
+        - ["<code>:s/old/new/g</code>", "Replace in current line only"]
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Esc</strong> = always escape to Normal mode"
+    - "<strong>i</strong> = insert | <strong>:wq</strong> = save+quit | <strong>:q!</strong> = force quit no save"
+    - "<strong>dd</strong> = delete line | <strong>yy</strong> = copy line | <strong>p</strong> = paste"
+    - "<strong>:%s/old/new/g</strong> = global find and replace"

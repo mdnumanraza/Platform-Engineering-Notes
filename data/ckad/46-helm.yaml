@@ -1,0 +1,63 @@
+topic: ckad
+chapter: "14 · Package Management"
+title: Helm Basics
+page: 46
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Helm</strong> = package manager for K8s (like apt/brew)"
+        - "<strong>Chart</strong> = reusable K8s app package (templates + values)"
+        - "<strong>Release</strong> = installed instance of a chart in a cluster"
+        - "<strong>Repository</strong> = collection of charts hosted remotely"
+        - "<code>values.yaml</code> = default config; override with <code>--set</code> or <code>-f custom.yaml</code>"
+        - "Helm v3: no Tiller, stores release info as Secrets in namespace"
+        - "Upgrade preserves history — rollback to any previous revision"
+
+    - type: table
+      title: Core Helm Objects
+      headers: ["Term", "Meaning"]
+      rows:
+        - ["Chart", "Package (templates + values)"]
+        - ["Release", "Running instance of a chart"]
+        - ["Revision", "Version of a release (each upgrade)"]
+        - ["Repository", "Remote chart store"]
+
+  right:
+    - type: commands
+      title: Essential Commands
+      groups:
+        - title: Repo & Search
+          items:
+            - cmd: helm repo add bitnami https://charts.bitnami.com/bitnami
+            - cmd: helm repo update
+            - cmd: helm search repo nginx
+        - title: Install & Manage
+          items:
+            - cmd: helm install my-nginx bitnami/nginx
+            - cmd: helm install my-nginx bitnami/nginx --set replicaCount=3
+            - cmd: helm install my-nginx bitnami/nginx -f custom-values.yaml
+            - cmd: helm list
+              comment: see all releases
+            - cmd: helm upgrade my-nginx bitnami/nginx --set image.tag=1.25
+            - cmd: helm rollback my-nginx 1
+              comment: rollback to revision 1
+            - cmd: helm uninstall my-nginx
+        - title: Inspect
+          items:
+            - cmd: helm template my-nginx bitnami/nginx
+              comment: render locally
+            - cmd: helm show values bitnami/nginx
+              comment: see all defaults
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "CKAD: know <code>install</code>, <code>upgrade</code>, <code>rollback</code>, <code>list</code>, <code>uninstall</code>"
+        - "<code>--dry-run</code> + <code>helm template</code>: see rendered manifests without applying"
+        - "<code>helm get values my-nginx</code>: see values used for a release"
+        - "<code>helm history my-nginx</code>: see revision history"
+
+footer: '"Chart = recipe" — template for any cluster | "Release = meal you cooked" — your specific instance | "Revision = meal version" — rollback to any previous meal'

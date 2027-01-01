@@ -1,0 +1,62 @@
+topic: ckad
+chapter: "12 · Workloads"
+title: DaemonSets
+page: 36
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>DaemonSet</strong> ensures <strong>exactly one pod per node</strong> (or selected nodes)"
+        - "New node added → pod automatically scheduled on it"
+        - "Node removed → pod garbage collected"
+        - "Use cases: <strong>log agents</strong>, monitoring agents, network plugins, storage daemons"
+        - "Skips control-plane node by default — add tolerations to include it"
+        - "No <code>replicas</code> field — count = number of matching nodes"
+        - "Update strategy: <code>RollingUpdate</code> (default) or <code>OnDelete</code>"
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "DaemonSet vs Deployment: DS = one per node, Deployment = N replicas cluster-wide"
+        - "Use <code>nodeSelector</code> or <code>nodeAffinity</code> to limit to subset of nodes"
+        - "To run on control-plane: add toleration for <code>node-role.kubernetes.io/control-plane</code>"
+        - "<code>kubectl get ds</code> shows desired / current / ready"
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: apps/v1
+        kind: DaemonSet
+        metadata:
+          name: fluentd
+          namespace: kube-system
+        spec:
+          selector:
+            matchLabels:
+              name: fluentd
+          template:
+            metadata:
+              labels:
+                name: fluentd
+            spec:
+              tolerations:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: Exists
+                  effect: NoSchedule
+              containers:
+                - name: fluentd
+                  image: fluent/fluentd:v1.14
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: kubectl get ds
+            - cmd: kubectl get ds -n kube-system
+            - cmd: kubectl describe ds fluentd
+            - cmd: kubectl rollout status ds/fluentd
+
+footer: '"DaemonSet = security guard on every floor" — one per node, always | "No replicas field" — count = number of nodes'

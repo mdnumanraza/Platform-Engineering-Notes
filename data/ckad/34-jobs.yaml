@@ -1,0 +1,60 @@
+topic: ckad
+chapter: "12 · Workloads"
+title: Jobs
+page: 34
+
+columns:
+  left:
+    - type: notes
+      title: Key Concepts
+      items:
+        - "<strong>Job</strong> runs one-off or batch tasks to completion"
+        - "Guarantees <strong>N successful completions</strong> (completions field)"
+        - "Handles failures: retries until success or <code>backoffLimit</code> reached"
+        - "<code>restartPolicy</code> must be <code>Never</code> or <code>OnFailure</code> (NOT <code>Always</code>)"
+        - "<code>parallelism</code>: how many pods run simultaneously"
+        - "Job does NOT auto-delete — use <code>ttlSecondsAfterFinished</code> for auto-cleanup"
+        - "Completed pods remain until job is deleted"
+
+    - type: table
+      title: Key Fields
+      headers: ["Field", "Default", "Meaning"]
+      rows:
+        - ["completions", "1", "Successful pods needed"]
+        - ["parallelism", "1", "Pods running at once"]
+        - ["backoffLimit", "6", "Max retries on failure"]
+        - ["ttlSecondsAfterFinished", "nil", "Auto-delete after N sec"]
+
+  right:
+    - type: yaml
+      title: YAML
+      text: |
+        apiVersion: batch/v1
+        kind: Job
+        metadata:
+          name: pi-job
+        spec:
+          completions: 1
+          parallelism: 1
+          backoffLimit: 4
+          ttlSecondsAfterFinished: 100
+          template:
+            spec:
+              restartPolicy: Never
+              containers:
+                - name: pi
+                  image: perl
+                  command: ["perl", "-e", "print 3.14"]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl create job pi --image=perl -- perl -e 'print 3.14'"
+            - cmd: kubectl get job
+              comment: COMPLETIONS column
+            - cmd: kubectl get pods -l job-name=pi-job
+            - cmd: kubectl logs -l job-name=pi-job
+            - cmd: kubectl delete job pi-job
+
+footer: '"Job = hired worker for one task" — done = exits | "completions > 1 = hire N workers in sequence" | "parallelism = how many work at the same time"'

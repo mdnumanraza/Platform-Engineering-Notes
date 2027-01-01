@@ -1,0 +1,74 @@
+topic: ckad
+chapter: "11 · Observability"
+title: "Logging & Monitoring"
+page: 31
+
+columns:
+  left:
+    - type: notes
+      title: "Logging — Key Concepts"
+      items:
+        - "K8s captures <strong>stdout/stderr</strong> from containers as logs"
+        - "Multi-container pod: must specify <code>-c CONTAINER</code> name"
+        - "<code>--previous</code>: logs from last (crashed) container instance"
+        - "No cluster-wide aggregation by default — use EFK/Loki in prod"
+        - "Sidecar pattern: second container ships logs from shared emptyDir volume"
+
+    - type: tips
+      title: Logging Tips
+      items:
+        - "<code>--previous</code> only works if container has restarted at least once"
+        - "<code>-f</code> = stream logs (like tail -f), Ctrl+C to stop"
+        - "For crashes: <code>--previous</code> first, then <code>describe</code> for events"
+
+    - type: notes
+      title: "Monitoring — Key Concepts"
+      items:
+        - "<strong>Metrics Server</strong>: lightweight in-cluster CPU/mem metrics (current only)"
+        - "<code>kubectl top</code> requires Metrics Server installed in cluster"
+        - "Pipeline: <strong>cAdvisor</strong> → <strong>Metrics Server</strong> → <code>kubectl top</code>"
+        - "HPA uses metrics to auto-scale pods based on CPU/mem targets"
+
+    - type: table
+      title: Tool Comparison
+      headers: ["Tool", "History", "Alerts"]
+      rows:
+        - ["Metrics Server", "No (live)", "No"]
+        - ["Prometheus", "Yes", "Yes"]
+
+  right:
+    - type: commands
+      title: All Log Commands
+      groups:
+        - items:
+            - cmd: kubectl logs POD
+            - cmd: kubectl logs POD -c CONTAINER
+              comment: multi-container
+            - cmd: kubectl logs POD --previous
+              comment: last crash
+            - cmd: kubectl logs POD -f
+              comment: stream/follow
+            - cmd: kubectl logs POD --tail=100 --since=1h
+            - cmd: kubectl logs -l app=web
+              comment: by selector
+            - cmd: kubectl logs deploy/myapp
+
+    - type: commands
+      title: Monitoring Commands
+      groups:
+        - items:
+            - cmd: kubectl top node
+              comment: node CPU/mem
+            - cmd: kubectl top pod
+            - cmd: kubectl top pod --containers
+              comment: per-container
+            - cmd: kubectl describe node | grep -A5 Allocated
+            - cmd: kubectl autoscale deploy/app --cpu-percent=50 --min=1 --max=5
+
+    - type: tips
+      title: Monitoring Tips
+      items:
+        - "<code>kubectl top</code> fails if Metrics Server not installed"
+        - "Metrics Server = current snapshot only, no history"
+
+footer: '"logs = stdout/stderr stream" — no log files in containers by default | "kubectl top = live snapshot" — not history | "EFK/Loki = production-grade" — cluster-wide aggregation'

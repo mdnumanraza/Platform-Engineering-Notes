@@ -1,0 +1,99 @@
+topic: ckad
+chapter: "01 · Core Concepts"
+title: "Kubernetes Architecture"
+page: 1
+
+columns:
+  left:
+    - type: notes
+      label: "Key Notes"
+      items:
+        - "API Server is the single entry point — every component talks through it. Only `kube-apiserver` reads/writes `etcd`."
+        - "etcd is the cluster's brain — distributed key-value store holding all state. If etcd is gone, the cluster is gone."
+        - "Scheduler only picks a node — it doesn't start the container. Two phases: Filter (remove unfit nodes) then Score (rank remaining)."
+        - "Controller Manager runs reconciliation loops in one binary — compares desired vs actual and takes action to fix drift."
+        - "kubelet is the agent on every worker node — it reads from API Server and tells the container runtime to start/stop containers."
+        - "kube-proxy manages iptables/IPVS rules on each node so Service IPs route correctly to Pods."
+        - "Control Plane runs in `kube-system` namespace as static Pods or system daemons."
+
+    - type: flow
+      label: "Request Flow"
+      text: |
+        kubectl → API Server → etcd (write state)
+                      ↓
+                 Scheduler → picks node → API Server
+                      ↓
+              Controller Mgr → watches → reconciles
+                      ↓
+              kubelet (on Node) → starts container
+
+    - type: table
+      label: "System Namespaces"
+      headers: ["Namespace", "What lives there"]
+      rows:
+        - ["`default`", "Your resources if no NS specified"]
+        - ["`kube-system`", "K8s core components"]
+        - ["`kube-public`", "Publicly readable cluster info"]
+        - ["`kube-node-lease`", "Node heartbeat objects"]
+
+    - type: tips
+      label: "CKAD Tips"
+      items:
+        - "Always switch context at the start of every question: `kubectl config use-context <context>`"
+        - "Set default namespace if the question specifies one: `kubectl config set-context --current --namespace=<ns>`"
+        - "Pod stuck in `Pending`? It's a scheduling issue — check taints, resource limits, or node affinity first."
+        - "Never touch `kube-system` Pods in the exam unless explicitly told to."
+
+  right:
+    - type: table
+      label: "Component Reference"
+      headers: ["Component", "Role", "Port"]
+      rows:
+        - ["`kube-apiserver`", "REST gateway — all traffic enters here", "6443"]
+        - ["`etcd`", "Database — stores ALL cluster state", "2379"]
+        - ["`kube-scheduler`", "Assigns Pods to nodes (filter+score)", "10259"]
+        - ["`controller-manager`", "Watches & reconciles desired→actual", "10257"]
+        - ["`kubelet`", "Node agent — starts containers via CRI", "10250"]
+        - ["`kube-proxy`", "Network rules (iptables/IPVS) per node", "—"]
+
+    - type: commands
+      label: "Essential Commands"
+      groups:
+        - title: "Cluster Info"
+          items:
+            - cmd: "kubectl cluster-info"
+              comment: "control plane URL"
+            - cmd: "kubectl get nodes"
+              comment: "node list"
+            - cmd: "kubectl get nodes -o wide"
+              comment: "nodes + IPs + runtime"
+            - cmd: "kubectl describe node <name>"
+              comment: "full node details"
+        - title: "System Pods & Namespaces"
+          items:
+            - cmd: "kubectl get pods -n kube-system"
+              comment: "control plane pods"
+            - cmd: "kubectl get ns"
+              comment: "list namespaces"
+            - cmd: "kubectl create ns <name>"
+              comment: "create namespace"
+        - title: "Context & Namespace"
+          items:
+            - cmd: "kubectl config current-context"
+              comment: "active context"
+            - cmd: "kubectl config use-context <name>"
+              comment: "switch cluster"
+            - cmd: "kubectl config set-context --current --namespace=<ns>"
+
+    - type: notes
+      label: "Golden Rule"
+      items:
+        - "API Server is the ONLY component that reads/writes `etcd`. Every other component communicates through the API Server."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "\"API is the only key to the etcd safe\" → only apiserver touches etcd"
+    - "\"Scheduler books the room, kubelet cleans it\" → scheduler picks, kubelet acts"
+    - "\"Controllers fix drift in a loop\" → reconcile desired vs actual forever"
+    - "\"etcd = everything that counts data\" → the database"

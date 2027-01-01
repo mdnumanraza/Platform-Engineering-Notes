@@ -1,0 +1,67 @@
+topic: ckad
+chapter: "14 · Package Mgmt"
+title: Helm Deep Dive
+page: 56
+columns:
+  left:
+    - type: notes
+      title: Chart Internals
+      items:
+        - "Chart.yaml: chart metadata — name, version (chart version), appVersion (app version)"
+        - "values.yaml: defaults for all template variables"
+        - "templates/: Go-template YAML files. {{ .Values.X }} inserts a value"
+        - "templates/_helpers.tpl: reusable named snippets (define / include)"
+        - "templates/NOTES.txt: printed after install/upgrade (instructions for user)"
+        - "Built-in objects: {{ .Release.Name }}, {{ .Release.Namespace }}, {{ .Chart.Version }}"
+        - "Value override precedence: --set > -f file.yaml > values.yaml"
+        - "<strong>Hooks</strong>: run Jobs at lifecycle events (pre-install, post-upgrade, etc.)"
+    - type: table
+      title: Helm Lifecycle
+      headers: ["Event", "Hook annotation"]
+      rows:
+        - ["Before install", "pre-install"]
+        - ["After install", "post-install"]
+        - ["Before upgrade", "pre-upgrade"]
+        - ["After upgrade", "post-upgrade"]
+        - ["Before delete", "pre-delete"]
+  right:
+    - type: yaml
+      title: Template Example
+      text: |
+        # templates/deployment.yaml
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: {{ .Release.Name }}-app
+          labels:
+            app: {{ include "mychart.name" . }}
+        spec:
+          replicas: {{ .Values.replicaCount }}
+          template:
+            spec:
+              containers:
+                - name: {{ .Chart.Name }}
+                  image: "{{ .Values.image.repo }}:{{ .Values.image.tag }}"
+        # values.yaml
+        replicaCount: 2
+        image:
+          repo: myapp
+          tag: latest
+    - type: commands
+      title: Advanced Commands
+      groups:
+        - items:
+            - cmd: "helm install rel ./mychart --dry-run"
+              comment: "preview"
+            - cmd: "helm template rel ./mychart -f prod.yaml"
+              comment: "render only"
+            - cmd: "helm lint ./mychart"
+            - cmd: "helm install rel ./mychart --set image.tag=v2 --namespace prod"
+            - cmd: "helm upgrade --install rel ./mychart"
+              comment: "idempotent"
+            - cmd: "helm history rel"
+            - cmd: "helm rollback rel 2"
+            - cmd: "helm get manifest rel"
+              comment: "rendered K8s YAML"
+            - cmd: "helm plugin install https://github.com/..."
+footer: '"--set overrides everything" — highest precedence value source | "upgrade --install = upsert" — install if missing, upgrade if exists | "NOTES.txt = post-install readme" — printed to user after helm install'

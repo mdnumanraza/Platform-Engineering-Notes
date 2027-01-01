@@ -1,0 +1,75 @@
+topic: ckad
+chapter: "05 · Networking"
+title: NetworkPolicy
+page: 15
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "Default: all traffic is allowed. NetworkPolicy only restricts — it never allows more than the default."
+        - "Once a NetworkPolicy selects a pod, all unmatched traffic is denied for that direction (ingress/egress)."
+        - "Requires a CNI plugin that supports it (Calico, Cilium, Weave). Flannel does NOT support it."
+        - "`spec.podSelector`: which pods this policy applies to. Empty selector = all pods in namespace."
+        - "`spec.policyTypes`: list of `Ingress`, `Egress`, or both."
+        - "Rules are additive — multiple NetworkPolicies on the same pod are OR'd together."
+        - "To allow DNS: always add egress to port 53 (UDP+TCP) when restricting egress."
+
+    - type: table
+      title: Selector Types in Rules
+      headers: ["Selector", "Filters by"]
+      rows:
+        - ["`podSelector`", "Pod labels (same namespace)"]
+        - ["`namespaceSelector`", "Namespace labels"]
+        - ["`ipBlock`", "CIDR range (external IPs)"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Apply the policy to the receiver, not the sender, for ingress rules."
+        - "Empty `podSelector: {}` in a rule means 'allow from ALL pods in the matching namespace.'"
+        - "Always test with `kubectl exec` + `wget`/`curl` after applying — don't assume it works."
+        - "Deny all ingress to a namespace: policy with empty `podSelector`, type `Ingress`, and no `ingress` rules."
+
+  right:
+    - type: yaml
+      title: NetworkPolicy YAML
+      text: |
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: allow-frontend
+          namespace: prod
+        spec:
+          podSelector:            # apply to these pods
+            matchLabels:
+              app: backend
+          policyTypes: [Ingress, Egress]
+          ingress:
+          - from:
+            - podSelector:        # allow from frontend pods
+                matchLabels:
+                  app: frontend
+            ports:
+            - port: 8080
+          egress:
+          - ports:                # allow DNS always
+            - port: 53
+              protocol: UDP
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - items:
+            - cmd: "kubectl get netpol"
+              comment: "list policies"
+            - cmd: "kubectl describe netpol NAME"
+              comment: "rules detail"
+            - cmd: "kubectl apply -f netpol.yaml"
+        - title: Test connectivity
+          items:
+            - cmd: "kubectl exec -it POD -- wget -O- http://svc:port"
+            - cmd: "kubectl exec -it POD -- nc -zv svc-name 80"
+
+footer: '"Default = open door, policy = security guard" | "Policies are additive = OR logic" | "Don''t forget port 53" → DNS breaks if you block all egress'

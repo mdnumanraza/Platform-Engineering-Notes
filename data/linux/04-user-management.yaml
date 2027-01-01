@@ -1,0 +1,118 @@
+topic: Linux
+chapter: "04 · User Management"
+title: "Users, Groups & Sudo"
+page: 4
+
+columns:
+  left:
+    - type: notes
+      label: "Key Concepts"
+      icon: "📋"
+      items:
+        - "Linux is a <strong>multi-user OS</strong> — multiple users operate simultaneously with isolated access."
+        - "<code>/etc/passwd</code> — stores user account details (username, UID, home, shell)."
+        - "<code>/etc/shadow</code> — stores <strong>encrypted passwords</strong> (readable only by root)."
+        - "<code>/etc/group</code> — stores group membership information."
+        - "<strong>useradd</strong> is the low-level command. <strong>adduser</strong> (Debian) is the interactive friendly version."
+        - "<strong>sudo group</strong> (Debian/Ubuntu) or <strong>wheel group</strong> (RHEL/Fedora) grants admin privileges."
+        - "Edit sudoers with <code>visudo</code> — never edit <code>/etc/sudoers</code> directly (syntax error = locked out)."
+
+    - type: commands
+      label: "Create & Delete Users"
+      icon: "👤"
+      groups:
+        - title: "Create"
+          items:
+            - cmd: "useradd username"
+              comment: "create user (no home dir)"
+            - cmd: "useradd -m username"
+              comment: "create user with home dir"
+            - cmd: "useradd -m -s /bin/bash username"
+              comment: "with home + bash shell"
+            - cmd: "adduser username"
+              comment: "interactive (Debian-based)"
+            - cmd: "passwd username"
+              comment: "set or change password"
+        - title: "Delete"
+          items:
+            - cmd: "userdel username"
+              comment: "remove user (keep home dir)"
+            - cmd: "userdel -r username"
+              comment: "remove user AND home dir"
+
+    - type: commands
+      label: "Modify Users"
+      icon: "✏"
+      groups:
+        - title: "usermod"
+          items:
+            - cmd: "usermod -l newname oldname"
+              comment: "rename a user"
+            - cmd: "usermod -d /new/home -m username"
+              comment: "change home directory"
+            - cmd: "usermod -s /bin/zsh username"
+              comment: "change default shell"
+
+  right:
+    - type: commands
+      label: "Groups"
+      icon: "👥"
+      groups:
+        - title: "Group Operations"
+          items:
+            - cmd: "groupadd groupname"
+              comment: "create a new group"
+            - cmd: "usermod -aG groupname username"
+              comment: "add user to group (-a = append)"
+            - cmd: "groups username"
+              comment: "view group memberships"
+            - cmd: "usermod -g primary_group username"
+              comment: "change primary group"
+
+    - type: commands
+      label: "Sudo & Privilege Escalation"
+      icon: "🔐"
+      groups:
+        - title: "Grant Sudo Access"
+          items:
+            - cmd: "usermod -aG sudo username"
+              comment: "Debian/Ubuntu — add to sudo group"
+            - cmd: "usermod -aG wheel username"
+              comment: "RHEL/Fedora — add to wheel group"
+            - cmd: "visudo"
+              comment: "safely edit /etc/sudoers"
+        - title: "Fine-Grained sudo"
+          items:
+            - cmd: "username ALL=(ALL) NOPASSWD: /path/cmd"
+              comment: "allow specific command without password"
+
+    - type: commands
+      label: "Password Policies"
+      icon: "🔒"
+      groups:
+        - title: "Account Control"
+          items:
+            - cmd: "chage -M 90 username"
+              comment: "password expires in 90 days"
+            - cmd: "passwd -l username"
+              comment: "lock a user account"
+            - cmd: "passwd -u username"
+              comment: "unlock a user account"
+
+    - type: table
+      label: "Key Files"
+      icon: "📄"
+      headers: ["File", "Contains"]
+      rows:
+        - ["<code>/etc/passwd</code>", "username, UID, GID, home, shell"]
+        - ["<code>/etc/shadow</code>", "encrypted passwords (root only)"]
+        - ["<code>/etc/group</code>", "group names and members"]
+        - ["<code>/etc/gshadow</code>", "secure group details"]
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>useradd -m</strong> = create with home dir (always use -m)"
+    - "<strong>usermod -aG</strong> = append to group (forget -a → replaces all groups!)"
+    - "<strong>visudo</strong> = only safe way to edit sudoers"
+    - "<strong>wheel</strong> (RHEL) = <strong>sudo</strong> (Ubuntu) for admin access"

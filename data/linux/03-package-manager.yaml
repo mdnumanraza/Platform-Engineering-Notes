@@ -1,0 +1,95 @@
+topic: Linux
+chapter: "03 · Package Manager"
+title: "Package Managers & Software Installation"
+page: 3
+
+columns:
+  left:
+    - type: notes
+      label: "What is a Package Manager?"
+      icon: "📦"
+      items:
+        - "A tool that <strong>automates installing, updating, configuring, and removing</strong> software."
+        - "Fetches packages from <strong>official repositories</strong> (online storage of packages)."
+        - "Automatically <strong>resolves dependencies</strong> — installs any extra libraries the software needs."
+        - "Ubuntu gets packages from <code>archive.ubuntu.com</code> — listed in <code>/etc/apt/sources.list</code>."
+        - "<strong>Always run <code>apt update</code> first</strong> — it refreshes the package list from repos (doesn't install anything)."
+        - "<code>apt update</code> = refresh list. <code>apt upgrade</code> = actually update installed packages."
+
+    - type: table
+      label: "Package Manager by Distro"
+      icon: "🗂"
+      headers: ["Distro", "Manager", "Install Example"]
+      rows:
+        - ["Ubuntu / Debian", "<code>apt</code>", "sudo apt install nginx"]
+        - ["Fedora / RHEL", "<code>dnf</code>", "sudo dnf install nginx"]
+        - ["Arch Linux", "<code>pacman</code>", "sudo pacman -S nginx"]
+        - ["OpenSUSE", "<code>zypper</code>", "sudo zypper install nginx"]
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "Always update before installing — avoids version conflicts:"
+        - cmd: "sudo apt update && sudo apt upgrade -y"
+        - "Clean unused dependencies after removing packages:"
+        - cmd: "sudo apt autoremove"
+        - "Enable automatic security updates on Ubuntu:"
+        - cmd: "sudo apt install unattended-upgrades"
+
+  right:
+    - type: commands
+      label: "APT Commands (Ubuntu / Debian)"
+      icon: "⌨"
+      groups:
+        - title: "Core Operations"
+          items:
+            - cmd: "sudo apt update"
+              comment: "refresh package list from repos"
+            - cmd: "sudo apt upgrade -y"
+              comment: "upgrade all installed packages"
+            - cmd: "sudo apt install nginx"
+              comment: "install a package"
+            - cmd: "sudo apt remove nginx"
+              comment: "remove a package"
+            - cmd: "sudo apt autoremove"
+              comment: "remove unused dependencies"
+            - cmd: "sudo apt search nginx"
+              comment: "search for a package"
+
+    - type: commands
+      label: "Other Package Managers"
+      icon: "⌨"
+      groups:
+        - title: "DNF (Fedora / RHEL)"
+          items:
+            - cmd: "sudo dnf check-update"
+              comment: "check for updates"
+            - cmd: "sudo dnf install nginx"
+              comment: "install"
+            - cmd: "sudo dnf remove nginx"
+              comment: "remove"
+        - title: "Pacman (Arch)"
+          items:
+            - cmd: "sudo pacman -Syu"
+              comment: "sync and update all"
+            - cmd: "sudo pacman -S nginx"
+              comment: "install"
+            - cmd: "sudo pacman -R nginx"
+              comment: "remove"
+        - title: "Zypper (OpenSUSE)"
+          items:
+            - cmd: "sudo zypper refresh"
+              comment: "refresh package list"
+            - cmd: "sudo zypper install nginx"
+              comment: "install"
+            - cmd: "sudo zypper remove nginx"
+              comment: "remove"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>apt update</strong> = refresh the catalog (no changes)"
+    - "<strong>apt upgrade</strong> = actually update packages"
+    - "<strong>apt install</strong> = get new software"
+    - "<strong>autoremove</strong> = clean orphaned dependencies"

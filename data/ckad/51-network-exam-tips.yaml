@@ -1,0 +1,58 @@
+topic: ckad
+chapter: "15 · Troubleshooting"
+title: "Network Troubleshooting & Exam Tips"
+page: 51
+
+columns:
+  left:
+    - type: notes
+      title: "Network Troubleshooting — Common Issues"
+      items:
+        - "Service unreachable: check <strong>selector labels</strong> match pod labels exactly"
+        - "No endpoints: <code>kubectl get ep SERVICE</code> — if empty, selector mismatch"
+        - "DNS failure: <code>nslookup svc-name.namespace.svc.cluster.local</code> from pod"
+        - "NetworkPolicy blocking: check ingress/egress rules, pod/ns selectors"
+        - "CoreDNS down: check <code>kube-system</code> → <code>kubectl get pod -n kube-system</code>"
+
+    - type: notes
+      title: "Exam Strategy"
+      items:
+        - "<strong>First action every question</strong>: <code>kubectl config use-context &lt;ctx&gt;</code>"
+        - "2 hours, 15-20 tasks — skip hard ones, return later via flag"
+        - "Generate YAML: <code>kubectl ... --dry-run=client -o yaml &gt; f.yaml</code>"
+        - "Use <code>kubectl explain</code> for field reference — no internet needed"
+        - "Set namespace default: <code>kubectl config set-context --current --namespace=X</code>"
+
+    - type: tips
+      title: Exam Tips
+      items:
+        - "Browser bookmark: kubernetes.io/docs is allowed"
+        - "Imperative first, edit YAML second — saves time"
+        - "Score easy questions first, mark and skip hard ones"
+
+  right:
+    - type: commands
+      title: Network Debug Commands
+      groups:
+        - items:
+            - cmd: kubectl get ep SERVICE
+              comment: empty = selector mismatch
+            - cmd: kubectl exec -it POD -- curl http://svc:port
+            - cmd: kubectl exec -it POD -- nslookup svc-name.ns
+            - cmd: kubectl run tmp --image=busybox --rm -it -- sh
+            - cmd: kubectl get netpol
+              comment: list NetworkPolicies
+
+    - type: commands
+      title: Speed Aliases
+      groups:
+        - items:
+            - cmd: alias k=kubectl
+            - cmd: "export dr='--dry-run=client -o yaml'"
+            - cmd: k run pod1 --image=nginx $dr > pod.yaml
+            - cmd: k explain pod.spec.containers.resources
+            - cmd: k get all -n NAMESPACE
+            - cmd: k config use-context <ctx>
+              comment: EVERY question
+
+footer: '"selector mismatch = no endpoints" — most common service issue | "dry-run + yaml" — your exam superpower | "explain = built-in docs" — no internet needed'

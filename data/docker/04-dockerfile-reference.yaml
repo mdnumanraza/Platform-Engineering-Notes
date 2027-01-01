@@ -1,0 +1,84 @@
+topic: docker
+chapter: "Section 4"
+title: "Dockerfile Reference"
+page: 4
+
+columns:
+  left:
+    - type: table
+      label: "Instructions Quick-Ref"
+      headers: ["Instruction", "Purpose"]
+      rows:
+        - ["`FROM image:tag`", "Base image — must be first"]
+        - ["`WORKDIR /app`", "Set working dir (creates if missing)"]
+        - ["`COPY src dest`", "Copy from build context into image"]
+        - ["`ADD src dest`", "Like COPY + auto-extracts tar, allows URLs"]
+        - ["`RUN cmd`", "Execute at BUILD time (creates layer)"]
+        - ["`ENV KEY=VAL`", "Env var baked into image (runtime visible)"]
+        - ["`ARG NAME=def`", "Build-time var only (not in final image)"]
+        - ["`EXPOSE 8080`", "Documents port — does NOT publish it"]
+        - ["`CMD [...]`", "Default command — overridable at runtime"]
+        - ["`ENTRYPOINT [...]`", "Fixed executable (CMD becomes args)"]
+        - ["`USER 1001`", "Switch user for subsequent instructions"]
+        - ["`VOLUME [\"/data\"]`", "Declare anonymous mount point"]
+        - ["`HEALTHCHECK`", "Container health probe"]
+        - ["`LABEL key=val`", "Metadata key-value pairs"]
+
+    - type: table
+      label: "Key Distinctions"
+      headers: ["A", "B", "Difference"]
+      rows:
+        - ["`RUN`", "`CMD`", "RUN=build time; CMD=run time"]
+        - ["`CMD`", "`ENTRYPOINT`", "CMD overridable; ENTRYPOINT fixed"]
+        - ["`COPY`", "`ADD`", "COPY=simple; ADD=tar+URL (prefer COPY)"]
+        - ["`ENV`", "`ARG`", "ENV=runtime; ARG=build only"]
+
+  right:
+    - type: yaml
+      label: "Production Dockerfile (Multi-Stage)"
+      text: |
+        FROM node:20-alpine AS builder
+        WORKDIR /app
+        COPY package*.json ./
+        RUN npm ci --only=production
+
+        FROM node:20-alpine
+        WORKDIR /app
+        # Only copy built artifacts from builder stage
+        COPY --from=builder /app/node_modules ./node_modules
+        COPY . .
+        # Non-root user
+        USER 1001
+        EXPOSE 3000
+        HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+          CMD wget -qO- http://localhost:3000/health || exit 1
+        CMD ["node", "server.js"]
+
+    - type: yaml
+      label: ".dockerignore"
+      text: |
+        node_modules
+        .git
+        *.log
+        .env
+        .env.*
+        __pycache__
+        dist/
+        *.md
+        Dockerfile*
+        docker-compose*
+
+    - type: notes
+      label: "Common Dockerfile Mistakes"
+      items:
+        - "`CMD node app.js` (shell form) — signals won't reach app; use exec form: `CMD [\"node\",\"app.js\"]`"
+        - "`COPY . .` before `RUN npm install` — busts cache on every code change"
+        - "`ENV DB_PASSWORD=secret` — visible in `docker history`"
+        - "Using `ADD` when `COPY` is sufficient"
+        - "Running as `root` (default) in production"
+
+footer:
+  label: "CMD + ENTRYPOINT Combined"
+  items:
+    - "`ENTRYPOINT [\"node\"]` + `CMD [\"app.js\"]` → runs node app.js; override just the arg: `docker run img other.js`"
+    - "Shell form `CMD node app.js` wraps in `/bin/sh -c` → signals don't reach app process"

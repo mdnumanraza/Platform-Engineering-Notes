@@ -1,0 +1,123 @@
+topic: Linux
+chapter: "08 · Process Management"
+title: "Processes, Jobs & Daemons"
+page: 8
+
+columns:
+  left:
+    - type: notes
+      label: "Key Concepts"
+      icon: "📋"
+      items:
+        - "A <strong>process</strong> is an instance of a running program. Each has a unique <strong>PID</strong>."
+        - "Every process has a <strong>PPID</strong> (parent PID). PID 1 = <code>systemd</code> (parent of all)."
+        - "<strong>Foreground</strong> — holds the terminal. <strong>Background</strong> — runs detached (<code>&</code>)."
+        - "<strong>Daemon</strong> — background service started by systemd (e.g., <code>sshd</code>, <code>nginx</code>)."
+        - "<strong>nice value</strong> — process priority: -20 (highest) to +19 (lowest). Default is 0."
+        - "<code>kill -9</code> is force kill (last resort) — process can't clean up. Try plain <code>kill</code> first."
+
+    - type: commands
+      label: "View Processes"
+      icon: "👁"
+      groups:
+        - items:
+            - cmd: "ps aux"
+              comment: "all processes, BSD style"
+            - cmd: "ps -u username"
+              comment: "processes for specific user"
+            - cmd: "ps -C nginx"
+              comment: "find process by name"
+            - cmd: "pgrep nginx"
+              comment: "get PID by name"
+            - cmd: "pidof nginx"
+              comment: "PID of running program"
+            - cmd: "top"
+              comment: "interactive real-time viewer (q to quit)"
+            - cmd: "htop"
+              comment: "nicer top with mouse support"
+
+    - type: commands
+      label: "Kill & Signal Processes"
+      icon: "⚡"
+      groups:
+        - items:
+            - cmd: "kill PID"
+              comment: "send SIGTERM (15) — polite stop"
+            - cmd: "kill -9 PID"
+              comment: "SIGKILL — force kill (no cleanup)"
+            - cmd: "pkill processname"
+              comment: "kill by name"
+            - cmd: "pkill -9 processname"
+              comment: "force kill all instances by name"
+            - cmd: "kill -STOP PID"
+              comment: "pause/suspend a process"
+            - cmd: "kill -CONT PID"
+              comment: "resume a stopped process"
+
+  right:
+    - type: commands
+      label: "Background & Foreground Jobs"
+      icon: "🔄"
+      groups:
+        - items:
+            - cmd: "command &"
+              comment: "run in background"
+            - cmd: "jobs"
+              comment: "list background jobs"
+            - cmd: "fg %1"
+              comment: "bring job 1 to foreground"
+            - cmd: "bg %1"
+              comment: "resume job 1 in background"
+            - cmd: "Ctrl+Z"
+              comment: "suspend current foreground process"
+            - cmd: "nohup ./script.sh &"
+              comment: "survive terminal close"
+
+    - type: commands
+      label: "Priority — nice & renice"
+      icon: "⚖"
+      groups:
+        - items:
+            - cmd: "nice -n 10 command"
+              comment: "run new command at lower priority"
+            - cmd: "renice -n 10 -p PID"
+              comment: "lower priority of running process"
+            - cmd: "renice -n -5 -p PID"
+              comment: "raise priority (requires root)"
+
+    - type: commands
+      label: "Daemons — systemctl"
+      icon: "🔧"
+      groups:
+        - items:
+            - cmd: "systemctl start nginx"
+              comment: "start a service"
+            - cmd: "systemctl stop nginx"
+              comment: "stop a service"
+            - cmd: "systemctl restart nginx"
+              comment: "restart a service"
+            - cmd: "systemctl enable nginx"
+              comment: "auto-start on boot"
+            - cmd: "systemctl status nginx"
+              comment: "check service status"
+            - cmd: "systemctl list-units --type=service"
+              comment: "list all services"
+
+    - type: tips
+      label: "Pro Tips"
+      icon: "🎯"
+      items:
+        - "Find what process is using port 80:"
+        - cmd: "ss -tlnp | grep :80"
+        - "Check process resource usage by name:"
+        - cmd: "top -p $(pgrep -d',' nginx)"
+        - "Kill process using a file or port (requires lsof):"
+        - cmd: "lsof -i :80"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>SIGTERM (15)</strong> = polite ask | <strong>SIGKILL (9)</strong> = no questions asked"
+    - "<strong>nice -20</strong> = highest priority | <strong>nice +19</strong> = lowest"
+    - "<strong>systemctl enable</strong> = survive reboot | <strong>start</strong> = run now"
+    - "<strong>Ctrl+Z</strong> = suspend | <strong>bg</strong> = resume background | <strong>fg</strong> = bring to front"

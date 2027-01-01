@@ -1,0 +1,91 @@
+topic: ckad
+chapter: "09 · Resources"
+title: "ResourceQuotas & LimitRanges"
+page: 27
+
+columns:
+  left:
+    - type: notes
+      title: "ResourceQuotas — Key Concepts"
+      items:
+        - "<strong>ResourceQuota</strong> limits total resource consumption per <strong>namespace</strong>"
+        - "Prevents one team from hogging cluster resources"
+        - "Types: compute (CPU/mem) and object count (pods, services, PVCs)"
+        - "If quota exists: every pod <strong>must</strong> declare requests & limits"
+        - "Namespace-scoped — multiple quotas allowed per namespace"
+
+    - type: tips
+      title: "ResourceQuota Tips"
+      items:
+        - "Pod rejected? Check if namespace has quota → add resources to pod spec"
+        - "<code>kubectl describe quota</code> shows <code>used</code> vs <code>hard</code> side-by-side"
+        - "Object count: <code>pods: \"20\"</code>, <code>services: \"10\"</code>"
+
+    - type: notes
+      title: "LimitRanges — Key Concepts"
+      items:
+        - "<strong>LimitRange</strong> sets default and min/max per-container resource values"
+        - "Auto-<strong>injects defaults</strong> if container has no resources defined"
+        - "Enforces <strong>min/max bounds</strong> per container or pod"
+        - "Covers types: <code>Container</code>, <code>Pod</code>, <code>PersistentVolumeClaim</code>"
+        - "LR = per-container bounds | RQ = namespace total ← key difference"
+
+    - type: tips
+      title: "LimitRange Tips"
+      items:
+        - "Pod rejected for exceeding CPU/mem? Check LimitRange in namespace"
+        - "LimitRange <strong>injects defaults</strong> → pods without resources get them automatically"
+        - "<code>kubectl describe limitrange</code> shows all bounds"
+
+  right:
+    - type: yaml
+      title: ResourceQuota YAML
+      text: |
+        apiVersion: v1
+        kind: ResourceQuota
+        metadata:
+          name: team-quota
+          namespace: dev
+        spec:
+          hard:
+            requests.cpu: "4"
+            requests.memory: 4Gi
+            limits.cpu: "8"
+            limits.memory: 8Gi
+            pods: "20"
+            services: "10"
+
+    - type: yaml
+      title: LimitRange YAML
+      text: |
+        apiVersion: v1
+        kind: LimitRange
+        metadata:
+          name: cpu-mem-limits
+          namespace: dev
+        spec:
+          limits:
+            - type: Container
+              default:
+                cpu: "500m"
+                memory: "256Mi"
+              defaultRequest:
+                cpu: "200m"
+              max:
+                cpu: "2"
+
+    - type: commands
+      title: Commands
+      groups:
+        - title: ResourceQuota
+          items:
+            - cmd: kubectl get resourcequota -n dev
+            - cmd: kubectl describe resourcequota team-quota -n dev
+            - cmd: kubectl create quota q1 --hard=pods=20,cpu=4 -n dev
+        - title: LimitRange
+          items:
+            - cmd: kubectl get limitrange -n dev
+            - cmd: kubectl describe limitrange cpu-mem-limits -n dev
+            - cmd: kubectl get pods -o yaml | grep resources
+
+footer: '"ResourceQuota = department budget" — namespace-wide total | "LimitRange = per-employee spending cap" — per-container bounds with auto-inject defaults'

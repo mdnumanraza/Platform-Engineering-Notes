@@ -1,0 +1,89 @@
+topic: docker
+chapter: "Section 1"
+title: "Architecture & Mental Models"
+page: 1
+
+columns:
+  left:
+    - type: notes
+      label: "Why Containers?"
+      items:
+        - "VMs virtualise hardware — each VM runs a full OS kernel, taking GBs of disk and seconds to boot."
+        - "Containers virtualise the OS — processes share the host kernel; they start in milliseconds and use MBs."
+        - "Container = isolated process(es) with their own filesystem, network namespace, and PID namespace."
+        - "Same image runs identically on any host that has the container runtime — no 'works on my machine'."
+
+    - type: notes
+      label: "Image vs Container"
+      items:
+        - "Image = read-only blueprint: filesystem layers + metadata. Think of it like a class."
+        - "Container = running instance of an image. Think of it like an object."
+        - "Many containers can run from the same image simultaneously."
+        - "Stopping a container does NOT delete it — `docker stop` ≠ `docker rm`."
+        - "Container has a thin writable layer on top; writes are ephemeral unless persisted to a volume."
+
+    - type: table
+      label: "Key Terminology"
+      headers: ["Term", "Meaning"]
+      rows:
+        - ["`dockerd`", "Docker daemon — listens on `/var/run/docker.sock`"]
+        - ["`containerd`", "Container lifecycle manager (OCI-compliant)"]
+        - ["`runc`", "Low-level tool that creates namespaces + cgroups"]
+        - ["Image layer", "Read-only FS snapshot from each build instruction"]
+        - ["Union FS", "Overlays layers into a single filesystem view"]
+        - ["Registry", "Image storage server (Docker Hub, ECR, GCR, GHCR...)"]
+        - ["Build context", "Directory sent to daemon at `docker build`"]
+        - ["Digest", "Immutable SHA256 ID of exact image content"]
+
+  right:
+    - type: flow
+      label: "Docker Architecture"
+      text: |
+        You
+         │
+         ▼
+        docker CLI
+         │  REST API (Unix socket: /var/run/docker.sock)
+         ▼
+        dockerd  ──── manages objects (images, containers, volumes, nets)
+         │
+         ▼
+        containerd  ── container lifecycle supervisor
+         │
+         ▼
+        containerd-shim
+         │
+         ▼
+        runc  ──── creates namespaces + cgroups, spawns process
+         │
+         ▼
+        Container process  ←── your app (PID 1 inside namespace)
+
+    - type: flow
+      label: "Command Execution Flow"
+      text: |
+        docker run nginx
+         1. CLI sends request → dockerd via socket
+         2. dockerd checks local image cache
+         3. If missing: pull from registry (docker pull)
+         4. dockerd calls containerd to create container
+         5. containerd calls runc
+         6. runc creates namespaces + cgroups
+         7. runc exec's nginx as PID 1
+         8. Container is RUNNING
+
+    - type: table
+      label: "Container vs VM (Quick Compare)"
+      headers: ["", "Container", "VM"]
+      rows:
+        - ["Kernel", "Shared (host)", "Own kernel"]
+        - ["Boot time", "Milliseconds", "Seconds–minutes"]
+        - ["Size", "MBs", "GBs"]
+        - ["Isolation", "Process-level", "Hardware-level"]
+        - ["Density", "Hundreds/host", "Tens/host"]
+
+footer:
+  label: "Key Distinctions"
+  items:
+    - "dockerd = manager · containerd = supervisor · runc = spawner"
+    - "Image = blueprint (read-only) · Container = running instance (writable layer on top)"

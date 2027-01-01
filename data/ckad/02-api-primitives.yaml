@@ -1,0 +1,101 @@
+topic: ckad
+chapter: "01 · Core Concepts"
+title: API Primitives
+page: 2
+
+columns:
+  left:
+    - type: notes
+      title: Key Notes
+      items:
+        - "apiVersion formula: core resources use `v1`; all others use `<group>/<version>`."
+        - "Core group (`v1`): Pod, Service, ConfigMap, Secret, Namespace, SA, PV, PVC."
+        - "`apps/v1`: Deployment, ReplicaSet, DaemonSet, StatefulSet."
+        - "`batch/v1`: Job, CronJob."
+        - "`networking.k8s.io/v1`: Ingress, NetworkPolicy."
+        - "`rbac.authorization.k8s.io/v1`: Role, RoleBinding, ClusterRole, ClusterRoleBinding."
+        - "`storage.k8s.io/v1`: StorageClass."
+        - "Every object has: `apiVersion`, `kind`, `metadata`, `spec` (and `status` managed by K8s)."
+
+    - type: table
+      title: "Short Names (save exam time)"
+      headers: ["Short", "Full", "Short", "Full"]
+      rows:
+        - ["`po`", "pods", "`svc`", "services"]
+        - ["`deploy`", "deployments", "`rs`", "replicasets"]
+        - ["`ds`", "daemonsets", "`sts`", "statefulsets"]
+        - ["`cm`", "configmaps", "`ns`", "namespaces"]
+        - ["`no`", "nodes", "`pv`", "persistentvolumes"]
+        - ["`pvc`", "persistentvolumeclaims", "`sa`", "serviceaccounts"]
+        - ["`cj`", "cronjobs", "`ing`", "ingresses"]
+        - ["`netpol`", "networkpolicies", "`hpa`", "horizontalpodautoscalers"]
+
+    - type: tips
+      title: CKAD Tips
+      items:
+        - "Forgot `apiVersion` for a resource? Look it up: `kubectl api-resources | grep -i deployment`"
+        - "Forgot a field name inside a YAML? `kubectl explain deployment.spec.template.spec`"
+        - "Use short names everywhere — `k get po` vs `kubectl get pods` saves real time."
+        - "Check your permissions: `kubectl auth can-i create pods -n <ns>`"
+
+  right:
+    - type: table
+      title: apiVersion Quick Reference
+      headers: ["Resource", "apiVersion"]
+      rows:
+        - ["Pod, Service, ConfigMap, Secret", "`v1`"]
+        - ["Namespace, ServiceAccount", "`v1`"]
+        - ["PersistentVolume, PersistentVolumeClaim", "`v1`"]
+        - ["Deployment, ReplicaSet, DaemonSet, StatefulSet", "`apps/v1`"]
+        - ["Job, CronJob", "`batch/v1`"]
+        - ["Ingress, NetworkPolicy", "`networking.k8s.io/v1`"]
+        - ["Role, RoleBinding, ClusterRole, ClusterRoleBinding", "`rbac.authorization.k8s.io/v1`"]
+        - ["StorageClass", "`storage.k8s.io/v1`"]
+        - ["HorizontalPodAutoscaler", "`autoscaling/v2`"]
+
+    - type: commands
+      title: Essential Commands
+      groups:
+        - title: Discovery
+          items:
+            - cmd: "kubectl api-resources"
+              comment: "all resource types + apiVersion"
+            - cmd: "kubectl api-resources --api-group=apps"
+              comment: "filter by group"
+            - cmd: "kubectl api-versions"
+              comment: "all available API versions"
+        - title: Schema Exploration
+          items:
+            - cmd: "kubectl explain pod"
+              comment: "top-level fields"
+            - cmd: "kubectl explain pod.spec.containers"
+              comment: "drill into fields"
+            - cmd: "kubectl explain pod --recursive"
+              comment: "all fields (long)"
+        - title: Inspect Objects
+          items:
+            - cmd: "kubectl get pod my-pod -o yaml"
+              comment: "full YAML output"
+            - cmd: "kubectl get pods -o jsonpath='{.items[*].metadata.name}'"
+        - title: Permissions
+          items:
+            - cmd: "kubectl auth can-i create pods"
+              comment: "check permission"
+            - cmd: "kubectl auth can-i --list"
+              comment: "all my permissions"
+
+    - type: yaml
+      title: "YAML Skeleton (every resource)"
+      text: |
+        apiVersion: apps/v1         # group/version or v1
+        kind: Deployment            # resource type
+        metadata:
+          name: my-app              # required
+          namespace: default        # omit = default
+          labels:
+            app: my-app
+        spec:                       # you define this
+          ...
+        # status: managed by K8s — never write it
+
+footer: '"Core things = v1" | "apps deploy things" → apps/v1 | "batch = jobs" → batch/v1 | "networking has the long name" → networking.k8s.io'

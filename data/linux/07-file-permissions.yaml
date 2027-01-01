@@ -1,0 +1,107 @@
+topic: Linux
+chapter: "07 · File Permissions"
+title: "chmod, chown & Special Permissions"
+page: 7
+
+columns:
+  left:
+    - type: notes
+      label: "Key Concepts"
+      icon: "📋"
+      items:
+        - "Every file has <strong>three classes</strong>: Owner (user), Group, Others."
+        - "Three permissions: <strong>r</strong>ead (4), <strong>w</strong>rite (2), e<strong>x</strong>ecute (1)."
+        - "Add them: <code>rwx = 7</code>, <code>rw- = 6</code>, <code>r-x = 5</code>, <code>r-- = 4</code>."
+        - "Check permissions: <code>ls -l filename</code> — first char is file type (<code>-</code>=file, <code>d</code>=dir, <code>l</code>=link)."
+        - "<strong>SetUID</strong> — run file as the file owner's permissions (e.g., <code>passwd</code> command)."
+        - "<strong>SetGID</strong> on dir — new files inherit the group of the directory."
+        - "<strong>Sticky bit</strong> on dir — only owner can delete their own files (classic: <code>/tmp</code>)."
+
+    - type: flow
+      label: "Permission String Breakdown"
+      icon: "🔐"
+      content: |
+        -  r  w  x  |  r  -  x  |  r  -  x
+        ^  ^^^^^^^     ^^^^^^^     ^^^^^^^
+        |   Owner       Group       Others
+        |
+        File type: - = file, d = dir, l = link
+
+        Octal:  7           5           5
+        → chmod 755
+
+    - type: table
+      label: "Common Permission Patterns"
+      icon: "🗂"
+      headers: ["Octal", "Symbolic", "Common Use"]
+      rows:
+        - ["755", "rwxr-xr-x", "Executables, directories"]
+        - ["644", "rw-r--r--", "Config files, HTML"]
+        - ["700", "rwx------", "Private scripts (owner only)"]
+        - ["600", "rw-------", "SSH private keys"]
+        - ["400", "r--------", "Read-only sensitive files"]
+
+  right:
+    - type: commands
+      label: "chmod — Change Permissions"
+      icon: "⌨"
+      groups:
+        - title: "Octal (Numeric)"
+          items:
+            - cmd: "chmod 755 script.sh"
+              comment: "rwxr-xr-x"
+            - cmd: "chmod 644 file.conf"
+              comment: "rw-r--r--"
+            - cmd: "chmod -R 644 /var/www/"
+              comment: "recursive apply"
+        - title: "Symbolic"
+          items:
+            - cmd: "chmod u+x script.sh"
+              comment: "add execute for owner"
+            - cmd: "chmod g-w file.txt"
+              comment: "remove write for group"
+            - cmd: "chmod o=r file.txt"
+              comment: "set read-only for others"
+            - cmd: "chmod u=rwx,g=rx,o= file"
+              comment: "full control, explicit"
+
+    - type: commands
+      label: "chown & chgrp — Ownership"
+      icon: "👤"
+      groups:
+        - items:
+            - cmd: "chown alice file.txt"
+              comment: "change owner"
+            - cmd: "chown alice:devs file.txt"
+              comment: "change owner and group"
+            - cmd: "chown :newgroup file.txt"
+              comment: "change group only"
+            - cmd: "chown -R www-data:www-data /var/www/"
+              comment: "recursive ownership change"
+            - cmd: "chgrp newgroup filename"
+              comment: "change group (alternative)"
+
+    - type: commands
+      label: "Special Permissions"
+      icon: "⚡"
+      groups:
+        - title: "SetUID / SetGID / Sticky"
+          items:
+            - cmd: "chmod u+s filename"
+              comment: "SetUID — run as file owner"
+            - cmd: "chmod g+s directory/"
+              comment: "SetGID — files inherit group"
+            - cmd: "chmod +t directory/"
+              comment: "sticky — only owner can delete"
+            - cmd: "umask"
+              comment: "show default permission mask"
+            - cmd: "umask 022"
+              comment: "dirs=755, files=644 by default"
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>rwx = 4+2+1 = 7</strong>"
+    - "<strong>644</strong> = config (owner writes, everyone reads)"
+    - "<strong>755</strong> = executable (owner has all, others run only)"
+    - "<strong>sticky /tmp</strong> = only you can delete your own files"

@@ -1,0 +1,102 @@
+topic: docker
+chapter: "Section 11"
+title: "Security & Image Hygiene"
+page: 11
+
+columns:
+  left:
+    - type: yaml
+      label: "Non-Root Containers"
+      text: |
+        FROM node:20-alpine
+
+        # Create dedicated non-root user
+        RUN addgroup -S appgroup \
+         && adduser -S appuser -G appgroup
+
+        WORKDIR /app
+        # Set ownership at copy time
+        COPY --chown=appuser:appgroup . .
+        RUN npm ci --only=production
+
+        # Switch to non-root before CMD
+        USER appuser
+        EXPOSE 3000
+        CMD ["node", "server.js"]
+
+    - type: notes
+      label: "Why Non-Root Matters"
+      items:
+        - "Default is root (UID 0) — a container escape = root on host"
+        - "Many base images provide a user: `node` in node:alpine, `nginx` in nginx"
+        - "`--user 1001:1001` can override at runtime"
+
+    - type: table
+      label: "Minimal Base Images"
+      headers: ["Image", "Size", "Use For"]
+      rows:
+        - ["`alpine`", "~5MB", "Minimal shell + tools"]
+        - ["`distroless`", "~2MB", "No shell — prod Java/Go/Python"]
+        - ["`scratch`", "0", "Static Go binaries only"]
+        - ["`node:20-alpine`", "~50MB", "Node (vs ~200MB node:20)"]
+        - ["`python:3.12-slim`", "~50MB", "Python (vs ~200MB)"]
+
+    - type: yaml
+      label: "Version Pinning"
+      text: |
+        # BAD — unpredictable
+        FROM nginx:latest          # could be anything tomorrow
+        FROM nginx:1               # 1.X updates silently
+
+        # GOOD — specific version
+        FROM nginx:1.25.3
+
+        # BEST — immutable digest
+        FROM nginx:1.25.3@sha256:abc123...
+
+  right:
+    - type: notes
+      label: "Security Checklist"
+      items:
+        - "Pin exact image versions — never use `latest` in production"
+        - "Use image digests for critical images"
+        - "Never store secrets in `ENV`, `ARG`, or image layers"
+        - "Scan images: `docker scout cves myapp:v1` or Trivy/Snyk"
+        - "Use `--read-only` root filesystem where possible"
+        - "Avoid `--privileged` — grants near-full host access"
+        - "Drop capabilities: `--cap-drop ALL --cap-add NET_BIND_SERVICE`"
+        - "Remove unused packages in final image layer"
+        - "Use multi-stage builds to exclude build tools from final image"
+        - "Rebuild + re-push images regularly to pick up base OS patches"
+
+    - type: notes
+      label: "--privileged vs Capabilities"
+      items:
+        - "`--privileged` — bypasses ALL kernel security (use only for Docker-in-Docker, special tools)"
+        - "`--cap-add` / `--cap-drop` — fine-grained Linux capabilities"
+        - "Default granted: CHOWN, NET_BIND_SERVICE, SETUID, SETGID, etc."
+        - "Best practice: `--cap-drop ALL` then add only what's needed"
+
+    - type: yaml
+      label: ".dockerignore (always include)"
+      text: |
+        .git
+        *.log
+        .env
+        .env.*
+        node_modules
+        __pycache__
+        *.pyc
+        dist/
+        *.md
+        Dockerfile*
+        docker-compose*
+        *.pem
+        *.key
+        secrets/
+
+footer:
+  label: "Security Defaults"
+  items:
+    - "Containers run as root by default — always add `USER` in Dockerfile for production images"
+    - "--privileged = near-full host access; use only when truly needed (DinD, etc.)"
