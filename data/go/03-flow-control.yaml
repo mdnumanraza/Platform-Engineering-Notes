@@ -1,0 +1,165 @@
+topic: Go
+chapter: "03 · Flow Control"
+title: "For Loops, If/Else & Switch"
+page: 3
+
+columns:
+  left:
+    - type: notes
+      label: "For loops — Go's only loop keyword"
+      icon: "🔁"
+      items:
+        - "Go has <strong>no while, do-while, or foreach</strong>. The single <code>for</code> keyword covers all cases."
+        - "<code>for init; condition; post { }</code> — classic C-style loop."
+        - "<code>for condition { }</code> — while-style loop."
+        - "<code>for { }</code> — infinite loop (use <code>break</code> to exit)."
+        - "<code>break</code> exits the loop immediately. <code>continue</code> skips to the next iteration."
+
+    - type: flow
+      label: "For loop patterns"
+      icon: "💻"
+      content: |
+        // 1. Classic loop (like C for)
+        for i := 0; i < 5; i++ {
+            fmt.Println("replica", i)
+        }
+
+        // 2. While-style (condition only)
+        retries := 0
+        for retries < 3 {
+            fmt.Println("attempt", retries)
+            retries++
+        }
+
+        // 3. Infinite loop with break
+        for {
+            healthy := checkHealth()
+            if !healthy {
+                break
+            }
+        }
+
+        // 4. continue — skip an iteration
+        for i := 0; i < 5; i++ {
+            if i == 2 {
+                continue // skip replica 2
+            }
+            fmt.Println("deploy to", i)
+        }
+
+    - type: notes
+      label: "If / Else"
+      icon: "🔀"
+      items:
+        - "Condition does <strong>not</strong> need parentheses: <code>if x > 0 { }</code> not <code>if (x > 0) { }</code>."
+        - "Braces <code>{ }</code> are <strong>always required</strong>, even for single-line bodies."
+        - "<strong>Short statement</strong>: <code>if err := doWork(); err != nil { }</code> — declare a variable scoped to the if block."
+        - "<code>&amp;&amp;</code> = AND, <code>||</code> = OR, <code>!</code> = NOT. Short-circuit: <code>&amp;&amp;</code> stops at first false, <code>||</code> stops at first true."
+
+    - type: flow
+      label: "If/else patterns"
+      icon: "💻"
+      content: |
+        // Basic if/else
+        replicas := 5
+        if replicas > 3 {
+            fmt.Println("high load")
+        } else if replicas == 0 {
+            fmt.Println("service down!")
+        } else {
+            fmt.Println("normal")
+        }
+
+        // Short statement (err scoped to if block)
+        if err := deployService("nginx"); err != nil {
+            fmt.Println("deploy failed:", err)
+            return
+        }
+        fmt.Println("deployed successfully")
+
+        // Logical operators
+        if cpu > 80 && memory > 90 {
+            fmt.Println("critical: scale now")
+        }
+        if !healthy || restarts > 5 {
+            fmt.Println("pod unhealthy")
+        }
+
+  right:
+    - type: notes
+      label: "Switch"
+      icon: "🔃"
+      items:
+        - "Go switch <strong>does NOT fall through by default</strong> — unlike C/Java. Each case is independent."
+        - "No need for <code>break</code> at the end of each case — it's automatic."
+        - "Use <code>fallthrough</code> explicitly when you want C-style fallthrough (rare)."
+        - "Cases can be <strong>grouped</strong>: <code>case \"a\", \"b\":</code>"
+        - "<strong>Expression-less switch</strong>: <code>switch { case x > 5: }</code> works like a cleaner if/else chain."
+
+    - type: flow
+      label: "Switch patterns"
+      icon: "💻"
+      content: |
+        // 1. Value switch
+        status := "Running"
+        switch status {
+        case "Running":
+            fmt.Println("healthy")
+        case "Pending", "ContainerCreating":
+            fmt.Println("starting up...")
+        case "CrashLoopBackOff", "Error":
+            fmt.Println("needs attention!")
+        default:
+            fmt.Println("unknown:", status)
+        }
+
+        // 2. Expression switch (like if/else chain)
+        replicas := 8
+        switch {
+        case replicas == 0:
+            fmt.Println("service down")
+        case replicas < 3:
+            fmt.Println("low availability")
+        case replicas >= 10:
+            fmt.Println("over-provisioned")
+        default:
+            fmt.Println("normal range")
+        }
+
+        // 3. Type switch (useful with interfaces)
+        var val interface{} = "hello"
+        switch v := val.(type) {
+        case string:
+            fmt.Println("string:", v)
+        case int:
+            fmt.Println("int:", v)
+        }
+
+    - type: table
+      label: "Comparison & logical operators"
+      icon: "🔢"
+      headers: ["Operator", "Meaning", "Example"]
+      rows:
+        - ["<code>==</code>", "equal", "<code>x == 5</code>"]
+        - ["<code>!=</code>", "not equal", "<code>x != 0</code>"]
+        - ["<code>&lt;</code> <code>&gt;</code>", "less / greater", "<code>x &lt; 10</code>"]
+        - ["<code>&lt;=</code> <code>&gt;=</code>", "less/greater or equal", "<code>x &gt;= 3</code>"]
+        - ["<code>&amp;&amp;</code>", "AND (short-circuit)", "<code>a &amp;&amp; b</code>"]
+        - ["<code>||</code>", "OR (short-circuit)", "<code>a || b</code>"]
+        - ["<code>!</code>", "NOT", "<code>!healthy</code>"]
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>Infinite loop</strong>: forget to increment in a condition loop — add a counter or break condition."
+        - "<strong>Off-by-one</strong>: <code>i &lt; 5</code> runs 0,1,2,3,4 (5 times). <code>i &lt;= 5</code> runs 6 times."
+        - "<strong>Missing braces</strong>: <code>if x &gt; 0 return</code> is a compile error. Braces are mandatory."
+        - "<strong>Switch fallthrough</strong>: Go does NOT fall through. If you're used to C/Java, omitting break is fine."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>for</strong> = Go's only loop (covers while, do-while, foreach)"
+    - "<strong>switch</strong> in Go = no automatic fallthrough, no break needed"
+    - "Short statement in if: <code>if err := f(); err != nil { }</code> — scope the error to the block"

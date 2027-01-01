@@ -1,0 +1,156 @@
+topic: Go
+chapter: "16 · Tooling"
+title: "Go Tooling & Testing"
+page: 16
+
+columns:
+  left:
+    - type: commands
+      label: "Essential go tool commands"
+      icon: "🔧"
+      groups:
+        - title: "Format & Lint"
+          items:
+            - cmd: "go fmt ./..."
+              comment: "auto-format all Go files"
+            - cmd: "gofmt -l ."
+              comment: "list files that need formatting"
+            - cmd: "go vet ./..."
+              comment: "catch common mistakes (nil, unused, etc.)"
+        - title: "Test"
+          items:
+            - cmd: "go test ./..."
+              comment: "run all tests in all packages"
+            - cmd: "go test -v ./..."
+              comment: "verbose: print each test name + result"
+            - cmd: "go test -run TestName ./..."
+              comment: "run only tests matching pattern"
+            - cmd: "go test -race ./..."
+              comment: "run with data race detector"
+            - cmd: "go test -cover ./..."
+              comment: "show coverage percentage"
+            - cmd: "go test -coverprofile=c.out ./... && go tool cover -html=c.out"
+              comment: "view coverage as HTML in browser"
+        - title: "Build"
+          items:
+            - cmd: "go build ./..."
+              comment: "build all packages (check for errors)"
+            - cmd: "go build -o bin/myapp cmd/main.go"
+              comment: "build named binary"
+            - cmd: "GOOS=linux GOARCH=amd64 go build -o app-linux"
+              comment: "cross-compile for Linux"
+        - title: "Docs & Info"
+          items:
+            - cmd: "go doc fmt.Println"
+              comment: "show documentation for a symbol"
+            - cmd: "go list ./..."
+              comment: "list all packages in module"
+            - cmd: "go env GOROOT GOPATH"
+              comment: "show Go install and workspace dirs"
+
+    - type: notes
+      label: "Writing tests"
+      icon: "🧪"
+      items:
+        - "Test files end in <code>_test.go</code>. Test functions start with <code>Test</code> and take <code>t *testing.T</code>."
+        - "<code>t.Errorf</code> — mark test as failed but continue. <code>t.Fatalf</code> — mark failed and stop immediately."
+        - "<strong>Table-driven tests</strong>: define a slice of test cases and loop. DRY, easy to add new cases."
+        - "<code>t.Run(\"name\", func(t *testing.T){})</code> — sub-test. Run individually with <code>-run TestName/SubName</code>."
+        - "<strong>Good failure message</strong>: include expected and actual values so failures are self-explanatory."
+
+  right:
+    - type: flow
+      label: "Table-driven test example"
+      icon: "💻"
+      content: |
+        // File: checker_test.go
+        package checker_test
+
+        import (
+            "testing"
+            "myapp/internal/checker"
+        )
+
+        func TestValidateReplicas(t *testing.T) {
+            tests := []struct {
+                name    string
+                input   int
+                wantErr bool
+            }{
+                {"positive", 3, false},
+                {"zero",     0, false},
+                {"negative", -1, true},
+            }
+
+            for _, tc := range tests {
+                t.Run(tc.name, func(t *testing.T) {
+                    err := checker.ValidateReplicas(tc.input)
+                    if (err != nil) != tc.wantErr {
+                        t.Errorf("ValidateReplicas(%d) error = %v, wantErr %v",
+                            tc.input, err, tc.wantErr)
+                    }
+                })
+            }
+        }
+
+    - type: flow
+      label: "HTTP handler test with httptest"
+      icon: "💻"
+      content: |
+        // Test HTTP handlers without a real server
+        import (
+            "net/http"
+            "net/http/httptest"
+            "testing"
+        )
+
+        func TestHealthHandler(t *testing.T) {
+            // Create a fake request
+            req := httptest.NewRequest("GET", "/health", nil)
+            // Create a fake response recorder
+            rr := httptest.NewRecorder()
+
+            // Call the handler directly
+            healthHandler(rr, req)
+
+            if rr.Code != http.StatusOK {
+                t.Errorf("got status %d, want %d", rr.Code, http.StatusOK)
+            }
+
+            body := rr.Body.String()
+            if body == "" {
+                t.Error("expected non-empty body")
+            }
+        }
+
+        // t.TempDir() — auto-cleaned temp directory for file tests
+        func TestReadConfig(t *testing.T) {
+            dir := t.TempDir()
+            path := dir + "/config.json"
+            os.WriteFile(path, []byte(`{"port":8080}`), 0644)
+
+            cfg, err := readConfig(path)
+            if err != nil {
+                t.Fatalf("unexpected error: %v", err)
+            }
+            if cfg.Port != 8080 {
+                t.Errorf("got port %d, want 8080", cfg.Port)
+            }
+        }
+
+    - type: tips
+      label: "Testing best practices"
+      icon: "💡"
+      items:
+        - "<strong>Test isolation</strong>: tests must not depend on each other or share global state. Use <code>t.TempDir()</code> for files."
+        - "<strong>Coverage is a signal, not a target</strong>: 100% coverage does not mean the code is correct — only that every line was touched."
+        - "<strong>Test the error paths too</strong>: test what happens when a file is missing, JSON is malformed, or a service is down."
+        - "<strong>Benchmark tests</strong>: function starts with <code>Benchmark</code> and takes <code>b *testing.B</code>. Run with <code>go test -bench=.</code>"
+        - "<strong>Fuzz tests</strong> (Go 1.18+): function starts with <code>Fuzz</code>, takes <code>f *testing.F</code>. Generates random inputs to find edge cases."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Test file</strong>: ends in <code>_test.go</code> | <strong>Test func</strong>: <code>TestXxx(t *testing.T)</code>"
+    - "<strong>go test -race</strong>: always run in CI to catch data races"
+    - "<strong>httptest.NewRecorder()</strong> = fake ResponseWriter. <strong>httptest.NewRequest()</strong> = fake Request"

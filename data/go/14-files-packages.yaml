@@ -1,0 +1,173 @@
+topic: Go
+chapter: "14 · Files & Modules"
+title: "File Handling, Packages & Modules"
+page: 14
+
+columns:
+  left:
+    - type: notes
+      label: "File operations overview"
+      icon: "📁"
+      items:
+        - "<strong>Two styles</strong>: whole-file (simple, reads entire file into memory) and streaming (efficient for large files)."
+        - "<code>os.ReadFile(path)</code> — read entire file as <code>[]byte</code>. Simple, best for small config files."
+        - "<code>os.WriteFile(path, data, perm)</code> — write entire file at once. <strong>Truncates if exists</strong>."
+        - "<code>os.Open(path)</code> — open for reading. Returns <code>*os.File</code>. Always <code>defer f.Close()</code>."
+        - "<code>os.Create(path)</code> — create or <strong>truncate</strong> for writing. Returns <code>*os.File</code>."
+        - "<code>bufio.Scanner</code> — read line-by-line efficiently. Good for large logs."
+
+    - type: flow
+      label: "File read/write examples"
+      icon: "💻"
+      content: |
+        package main
+        import (
+            "bufio"
+            "fmt"
+            "os"
+        )
+
+        // --- Whole file read ---
+        func readConfig(path string) {
+            data, err := os.ReadFile(path)
+            if err != nil {
+                fmt.Println("error:", err)
+                return
+            }
+            fmt.Println(string(data))
+        }
+
+        // --- Whole file write ---
+        func writeConfig(path string, content string) error {
+            return os.WriteFile(path, []byte(content), 0644)
+            // 0644 = owner rw, group r, others r
+        }
+
+        // --- Line-by-line streaming ---
+        func tailLog(path string) error {
+            f, err := os.Open(path)
+            if err != nil {
+                return fmt.Errorf("open: %w", err)
+            }
+            defer f.Close()
+
+            scanner := bufio.NewScanner(f)
+            for scanner.Scan() {
+                line := scanner.Text()
+                if line != "" {
+                    fmt.Println(line)
+                }
+            }
+            return scanner.Err()
+        }
+
+        // --- Check if file exists ---
+        func exists(path string) bool {
+            _, err := os.Stat(path)
+            return !os.IsNotExist(err)
+        }
+
+    - type: table
+      label: "os package quick reference"
+      icon: "📋"
+      headers: ["Function", "Use"]
+      rows:
+        - ["<code>os.ReadFile(p)</code>", "read all bytes"]
+        - ["<code>os.WriteFile(p, d, perm)</code>", "write all bytes (truncates)"]
+        - ["<code>os.Open(p)</code>", "open read-only"]
+        - ["<code>os.Create(p)</code>", "create / truncate for write"]
+        - ["<code>os.MkdirAll(p, perm)</code>", "create directory + parents"]
+        - ["<code>os.Remove(p)</code>", "delete file"]
+        - ["<code>os.Rename(old, new)</code>", "rename / atomic move"]
+        - ["<code>os.Stat(p)</code>", "file info (size, mode, time)"]
+        - ["<code>os.TempDir()</code>", "system temp directory"]
+
+  right:
+    - type: notes
+      label: "Packages & Modules"
+      icon: "📦"
+      items:
+        - "<strong>Package</strong>: a directory of <code>.go</code> files sharing the same <code>package name</code>. Unit of code organisation."
+        - "<strong>Module</strong>: a versioned collection of packages. Defined by <code>go.mod</code>."
+        - "<strong>Exported name</strong>: starts with a capital letter. Visible outside the package."
+        - "<strong>Unexported name</strong>: lowercase. Private to the package."
+        - "<code>go.mod</code> declares module path and Go version. <code>go.sum</code> stores cryptographic hashes for dependency verification."
+
+    - type: flow
+      label: "Module setup"
+      icon: "💻"
+      content: |
+        # Create a new module
+        mkdir myapp && cd myapp
+        go mod init github.com/yourusername/myapp
+
+        # go.mod is created:
+        # module github.com/yourusername/myapp
+        # go 1.21
+
+        # Add a dependency
+        go get github.com/some/package@v1.2.3
+        go mod tidy    # remove unused, add missing
+
+        # Project layout
+        myapp/
+        ├── go.mod
+        ├── go.sum
+        ├── main.go          (package main)
+        └── internal/
+            └── checker/
+                └── check.go (package checker)
+
+        // main.go imports internal package:
+        import "github.com/yourusername/myapp/internal/checker"
+
+        // call exported function:
+        result := checker.Run("nginx")
+
+    - type: commands
+      label: "Go module commands"
+      icon: "⌨"
+      groups:
+        - title: "Init & Dependencies"
+          items:
+            - cmd: "go mod init module/path"
+              comment: "create new module (one-time)"
+            - cmd: "go get package@version"
+              comment: "add or upgrade dependency"
+            - cmd: "go mod tidy"
+              comment: "add missing, remove unused deps"
+            - cmd: "go mod verify"
+              comment: "check go.sum hashes are correct"
+        - title: "Build & Run"
+          items:
+            - cmd: "go run ./..."
+              comment: "run all main packages"
+            - cmd: "go build ./..."
+              comment: "build all packages"
+            - cmd: "go install tool@version"
+              comment: "install a CLI tool globally"
+            - cmd: "go list -m all"
+              comment: "list all module dependencies"
+        - title: "Cross-compile"
+          items:
+            - cmd: "GOOS=linux GOARCH=amd64 go build"
+              comment: "build for Linux AMD64 from macOS"
+            - cmd: "GOOS=darwin GOARCH=arm64 go build"
+              comment: "build for macOS Apple Silicon"
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>os.WriteFile truncates</strong>: calling WriteFile on an existing file replaces it entirely. Use os.OpenFile with append flag for appending."
+        - "<strong>Always close files</strong>: use <code>defer f.Close()</code> immediately after Open/Create. File descriptors are limited."
+        - "<strong>go get vs go install</strong>: <code>go get</code> adds to current module's dependencies. <code>go install pkg@version</code> installs a CLI tool globally."
+        - "<strong>go.sum must be committed</strong>: it ensures reproducible builds. Never gitignore it."
+        - "<strong>internal/ directory</strong>: packages inside <code>internal/</code> can only be imported by code rooted at the parent of <code>internal/</code>."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>ReadFile/WriteFile</strong> = whole file, simple | <strong>Open+Scanner</strong> = streaming, efficient for large files"
+    - "<strong>Exported</strong> = Capital letter | <strong>unexported</strong> = lowercase — package boundary enforced by compiler"
+    - "<strong>go mod tidy</strong> = keep go.mod/go.sum clean after any dependency change"

@@ -1,0 +1,203 @@
+topic: Go
+chapter: "13 · Error Handling"
+title: "Errors, Defer & Panic"
+page: 13
+
+columns:
+  left:
+    - type: notes
+      label: "How Go handles errors"
+      icon: "🚨"
+      items:
+        - "Go has no exceptions. Errors are <strong>values</strong> — just a second return value from a function."
+        - "The <code>error</code> interface: <code>type error interface { Error() string }</code>."
+        - "Convention: the <strong>last return value is the error</strong>. <code>nil</code> means no error."
+        - "<strong>Check errors immediately</strong> after every call that can fail. Do not skip. Ignoring errors is how silent failures and data corruption happen."
+        - "Return errors to the caller instead of logging them in library code — let the caller decide what to do."
+
+    - type: flow
+      label: "Error basics"
+      icon: "💻"
+      content: |
+        package main
+        import (
+            "errors"
+            "fmt"
+        )
+
+        // Creating errors
+        var ErrNotFound = errors.New("service not found")
+
+        func getService(name string) (string, error) {
+            if name == "" {
+                return "", errors.New("name must not be empty")
+            }
+            if name == "ghost" {
+                return "", ErrNotFound   // sentinel error
+            }
+            return "http://" + name + ":8080", nil
+        }
+
+        func main() {
+            url, err := getService("nginx")
+            if err != nil {
+                fmt.Println("error:", err)
+                return
+            }
+            fmt.Println("url:", url)
+
+            // Check for specific error type
+            _, err = getService("ghost")
+            if errors.Is(err, ErrNotFound) {
+                fmt.Println("service does not exist")
+            }
+        }
+
+    - type: notes
+      label: "Wrapping errors with context"
+      icon: "📦"
+      items:
+        - "<code>fmt.Errorf(\"context: %w\", err)</code> — wraps an error with additional context. The original error is preserved inside."
+        - "<code>errors.Is(err, target)</code> — checks if target appears anywhere in the error chain (including wrapped errors)."
+        - "<code>errors.As(err, &target)</code> — checks if any error in the chain matches a specific type and extracts it."
+        - "<strong>%w vs %v</strong>: use <code>%w</code> to wrap (preserves chain for Is/As). Use <code>%v</code> to format as string only (breaks chain). Do NOT use <code>%w</code> with <code>fmt.Printf</code>."
+
+    - type: flow
+      label: "Error wrapping"
+      icon: "💻"
+      content: |
+        import (
+            "errors"
+            "fmt"
+        )
+
+        type ValidationError struct {
+            Field   string
+            Message string
+        }
+        func (e *ValidationError) Error() string {
+            return fmt.Sprintf("validation: %s: %s", e.Field, e.Message)
+        }
+
+        func validateReplicas(n int) error {
+            if n < 0 {
+                return &ValidationError{Field: "replicas", Message: "must be >= 0"}
+            }
+            return nil
+        }
+
+        func deploy(name string, replicas int) error {
+            if err := validateReplicas(replicas); err != nil {
+                return fmt.Errorf("deploy %s: %w", name, err) // wrap
+            }
+            return nil
+        }
+
+        func main() {
+            err := deploy("nginx", -1)
+
+            // errors.Is: checks chain for exact value match
+            // errors.As: checks chain for type match
+            var ve *ValidationError
+            if errors.As(err, &ve) {
+                fmt.Println("bad field:", ve.Field) // replicas
+            }
+            fmt.Println(err) // deploy nginx: validation: replicas: must be >= 0
+        }
+
+  right:
+    - type: notes
+      label: "defer — guaranteed cleanup"
+      icon: "🧹"
+      items:
+        - "<code>defer f()</code> — schedules <code>f()</code> to run when the surrounding function returns (regardless of how — normal return, error, even panic)."
+        - "Deferred calls run in <strong>LIFO order</strong> (last defer runs first)."
+        - "<strong>Arguments to defer are evaluated immediately</strong>, but the call happens on return."
+        - "Primary use: <strong>close files, unlock mutexes, cleanup resources</strong> — ensures cleanup even on error paths."
+        - "<strong>os.Exit and log.Fatal do NOT run deferred functions</strong> — they exit the process immediately."
+
+    - type: flow
+      label: "Defer patterns"
+      icon: "💻"
+      content: |
+        import (
+            "fmt"
+            "os"
+        )
+
+        // File cleanup
+        func readConfig(path string) ([]byte, error) {
+            f, err := os.Open(path)
+            if err != nil {
+                return nil, fmt.Errorf("open config: %w", err)
+            }
+            defer f.Close()   // runs when readConfig returns
+
+            // read and return...
+            return nil, nil
+        }
+
+        // LIFO order demo
+        func lifoDemo() {
+            defer fmt.Println("third")  // runs last
+            defer fmt.Println("second")
+            defer fmt.Println("first")  // runs first
+            fmt.Println("body")
+        }
+        // Output: body / first / second / third
+
+        // Mutex cleanup
+        func (c *SafeCounter) Inc() {
+            c.mu.Lock()
+            defer c.mu.Unlock()   // guaranteed release
+            c.value++
+        }
+
+    - type: notes
+      label: "panic & recover"
+      icon: "💣"
+      items:
+        - "<strong>panic</strong>: stops normal execution, unwinds the stack running deferred functions, then crashes the program."
+        - "<strong>Use panic only for programming errors</strong> (nil dereference, impossible state) — not for expected failures like 'file not found'."
+        - "<strong>recover()</strong>: catches a panic from within a deferred function. Returns the panic value. Outside a defer, recover always returns nil."
+        - "Typical use: HTTP server middleware catches panics to prevent one bad handler from crashing the whole server."
+
+    - type: flow
+      label: "panic / recover"
+      icon: "💻"
+      content: |
+        // Recover in HTTP middleware (real use case)
+        func safeHandler(next http.HandlerFunc) http.HandlerFunc {
+            return func(w http.ResponseWriter, r *http.Request) {
+                defer func() {
+                    if rv := recover(); rv != nil {
+                        fmt.Fprintln(w, "internal server error")
+                        // log rv (the panic value) here
+                    }
+                }()
+                next(w, r)
+            }
+        }
+
+        // Manual panic (programming error)
+        func mustPositive(n int) int {
+            if n <= 0 {
+                panic(fmt.Sprintf("expected positive, got %d", n))
+            }
+            return n
+        }
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>Using %v instead of %w</strong>: <code>fmt.Errorf(\"...: %v\", err)</code> formats the error as a string but breaks the chain — errors.Is/As won't find the original."
+        - "<strong>Defer argument evaluation</strong>: <code>defer log(time.Now())</code> captures the time NOW (at the defer line), not when the function returns. Use a closure: <code>defer func() { log(time.Now()) }()</code>."
+        - "<strong>log.Fatal + defer</strong>: log.Fatal calls os.Exit(1), which skips deferred functions. Use <code>return err</code> in most code; reserve log.Fatal for main() only."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Error = value</strong>: always check <code>if err != nil</code> immediately after every call that returns one"
+    - "<strong>%w wraps</strong> (preserves chain) | <strong>%v formats</strong> (breaks chain). errors.Is/As need %w"
+    - "<strong>defer</strong> = cleanup guarantee. Runs on every exit path including panic. LIFO order"

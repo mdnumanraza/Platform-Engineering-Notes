@@ -1,0 +1,181 @@
+topic: Go
+chapter: "18 · DevOps — Networking"
+title: "HTTP Clients, JSON & Structured Logging"
+page: 18
+
+columns:
+  left:
+    - type: notes
+      label: "HTTP client fundamentals"
+      icon: "🌐"
+      items:
+        - "<strong>Always set a timeout</strong> on your HTTP client. The default client has no timeout — a slow server can block your program forever."
+        - "<strong>Always close response body</strong>: <code>defer resp.Body.Close()</code>. Even if you don't read the body, close it to free the connection."
+        - "<strong>Check HTTP status separately from transport error</strong>: a 404 or 500 is not a Go error — you must check <code>resp.StatusCode</code> yourself."
+        - "Reuse <code>http.Client</code> across requests — it maintains a connection pool for efficiency."
+        - "<strong>Never skip TLS verification</strong>: <code>InsecureSkipVerify: true</code> disables certificate checking and opens you to MITM attacks."
+
+    - type: flow
+      label: "HTTP client with timeout"
+      icon: "💻"
+      content: |
+        package main
+
+        import (
+            "context"
+            "encoding/json"
+            "fmt"
+            "net/http"
+            "time"
+        )
+
+        // Reusable client with timeout
+        var client = &http.Client{
+            Timeout: 10 * time.Second,
+        }
+
+        type ServiceStatus struct {
+            Status  string `json:"status"`
+            Version string `json:"version"`
+        }
+
+        func getStatus(url string) (*ServiceStatus, error) {
+            // Context with per-request deadline
+            ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+            defer cancel()
+
+            req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+            if err != nil {
+                return nil, fmt.Errorf("build request: %w", err)
+            }
+            req.Header.Set("Accept", "application/json")
+
+            resp, err := client.Do(req)
+            if err != nil {
+                return nil, fmt.Errorf("request: %w", err)
+            }
+            defer resp.Body.Close()   // always close body
+
+            // Check HTTP status
+            if resp.StatusCode != http.StatusOK {
+                return nil, fmt.Errorf("unexpected status: %d", resp.StatusCode)
+            }
+
+            var status ServiceStatus
+            if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
+                return nil, fmt.Errorf("decode: %w", err)
+            }
+            return &status, nil
+        }
+
+    - type: notes
+      label: "JSON encoding/decoding"
+      icon: "📄"
+      items:
+        - "<code>json.Marshal(v)</code> — encode to <code>[]byte</code>. Only exported (capital) fields are included."
+        - "<code>json.Unmarshal(data, &v)</code> — decode <code>[]byte</code> into a pointer."
+        - "<code>json.NewEncoder(w).Encode(v)</code> — stream to a writer (HTTP response, file)."
+        - "<code>json.NewDecoder(r).Decode(&v)</code> — stream from a reader (HTTP request body, file)."
+        - "Struct tags: <code>json:\"name\"</code> renames field; <code>omitempty</code> omits zero values; <code>\"-\"</code> always omits."
+
+  right:
+    - type: flow
+      label: "JSON encode/decode examples"
+      icon: "💻"
+      content: |
+        import "encoding/json"
+
+        type Deployment struct {
+            Name      string            `json:"name"`
+            Replicas  int               `json:"replicas"`
+            Labels    map[string]string `json:"labels,omitempty"`
+            Secret    string            `json:"-"`       // never in JSON
+        }
+
+        // Encode to bytes
+        dep := Deployment{Name: "nginx", Replicas: 3}
+        data, err := json.Marshal(dep)
+        // {"name":"nginx","replicas":3}
+
+        // Decode from bytes
+        var d2 Deployment
+        err = json.Unmarshal(data, &d2)
+
+        // Pretty-print
+        pretty, _ := json.MarshalIndent(dep, "", "  ")
+        fmt.Println(string(pretty))
+
+        // Decode unknown structure
+        var raw map[string]interface{}
+        json.Unmarshal(data, &raw)
+        name := raw["name"].(string)
+
+    - type: notes
+      label: "Structured logging with slog (Go 1.21+)"
+      icon: "📋"
+      items:
+        - "<strong>Structured logging</strong>: each log entry is a record with a message plus key-value fields. Machine-parseable (JSON), human-readable."
+        - "<code>log/slog</code> is in the standard library from Go 1.21. Before 1.21, popular external libs are <code>zerolog</code> and <code>zap</code>."
+        - "<strong>Levels</strong>: Debug &lt; Info &lt; Warn &lt; Error. Only emit events at the right level."
+        - "<strong>Never log secrets</strong>: tokens, passwords, full request bodies. Redact before logging."
+        - "<strong>Logs complement errors</strong>, not replace them. Library code should return errors; only top-level code logs them."
+
+    - type: flow
+      label: "slog structured logging"
+      icon: "💻"
+      content: |
+        import (
+            "log/slog"
+            "os"
+        )
+
+        func setupLogger() *slog.Logger {
+            // JSON output for production (machine-parseable)
+            handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+                Level: slog.LevelInfo,
+            })
+            return slog.New(handler)
+        }
+
+        func main() {
+            log := setupLogger()
+
+            // Structured fields
+            log.Info("deployment started",
+                "service", "nginx",
+                "env", "production",
+                "replicas", 3,
+            )
+            // {"time":"...","level":"INFO","msg":"deployment started",
+            //  "service":"nginx","env":"production","replicas":3}
+
+            // Error level
+            log.Error("deployment failed",
+                "service", "nginx",
+                "error", err,
+            )
+
+            // NEVER log secrets
+            // log.Info("auth", "token", userToken)  ← DON'T
+
+            // Attach context to a logger
+            serviceLog := log.With("service", "api", "version", "v1.2.3")
+            serviceLog.Info("starting")
+            serviceLog.Warn("high memory")
+        }
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>No timeout on default client</strong>: always create a custom <code>&http.Client{Timeout: ...}</code>."
+        - "<strong>Forgetting to close response body</strong>: causes connection leaks. Always <code>defer resp.Body.Close()</code>."
+        - "<strong>Not checking status code</strong>: err is nil for any completed HTTP response — including 404 and 500."
+        - "<strong>Unexported fields not marshalled</strong>: <code>type T struct { name string }</code> — name is lowercase, not included in JSON."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>HTTP client</strong>: always set Timeout + defer resp.Body.Close() + check StatusCode separately"
+    - "<strong>slog</strong> (1.21+): structured JSON logging in stdlib. Use With() to attach context fields"
+    - "<strong>json tag \"-\"</strong> = never marshal | <strong>omitempty</strong> = skip zero values"

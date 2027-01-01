@@ -1,0 +1,133 @@
+topic: Go
+chapter: "04 · Collections"
+title: "Arrays & Slices"
+page: 4
+
+columns:
+  left:
+    - type: notes
+      label: "Arrays — fixed-size, same type"
+      icon: "📐"
+      items:
+        - "<strong>Array</strong>: length is part of the type. <code>[3]string</code> and <code>[5]string</code> are <strong>different</strong> types."
+        - "Arrays are <strong>value types</strong> — assigning one array to another copies all elements."
+        - "Use arrays rarely; slices are almost always what you want."
+        - "<strong>Zero value</strong>: all elements are zeroed — <code>[3]int</code> starts as <code>[0, 0, 0]</code>."
+
+    - type: flow
+      label: "Array examples"
+      icon: "💻"
+      content: |
+        // Declare with size
+        var nodes [3]string
+        nodes[0] = "node-1"
+        nodes[1] = "node-2"
+        nodes[2] = "node-3"
+
+        // Literal declaration
+        ports := [3]int{80, 443, 8080}
+
+        // Let compiler count
+        zones := [...]string{"eu-west-1a", "eu-west-1b", "eu-west-1c"}
+
+        fmt.Println(len(zones))   // 3
+        fmt.Println(zones[0])     // eu-west-1a
+
+        // Arrays are copied on assignment!
+        copy := zones
+        copy[0] = "changed"
+        fmt.Println(zones[0])  // still "eu-west-1a"
+
+    - type: notes
+      label: "Slices — dynamic arrays (use these)"
+      icon: "🍰"
+      items:
+        - "<strong>Slice</strong>: a view into an underlying array. Has length (items in use) and capacity (allocated space)."
+        - "<code>[]string</code> — no size in brackets means slice, not array."
+        - "<strong>nil slice</strong>: <code>var s []string</code> — length 0, capacity 0, safe to append to."
+        - "<code>append(s, item)</code> — always use the return value: <code>s = append(s, item)</code>. The original slice may be invalid after append if a new backing array is allocated."
+        - "Two slices can share the same backing array — mutations via one slice are visible through the other."
+
+    - type: flow
+      label: "Slice operations"
+      icon: "💻"
+      content: |
+        // Make a slice with length and capacity
+        pods := make([]string, 0, 5) // len=0, cap=5
+
+        // Append (always reassign!)
+        pods = append(pods, "nginx-1")
+        pods = append(pods, "nginx-2", "nginx-3")
+
+        fmt.Println(len(pods), cap(pods)) // 3 5
+
+        // Slice of a slice [low:high] — shares backing array
+        first2 := pods[0:2]         // ["nginx-1", "nginx-2"]
+        first2[0] = "changed"
+        fmt.Println(pods[0])        // "changed" — shared memory!
+
+        // Literal slice
+        envs := []string{"dev", "staging", "prod"}
+
+        // Copy to independent slice
+        fresh := make([]string, len(envs))
+        copy(fresh, envs)
+
+  right:
+    - type: table
+      label: "Slice operations cheatsheet"
+      icon: "📋"
+      headers: ["Operation", "Code", "Notes"]
+      rows:
+        - ["Create (zero)", "<code>var s []T</code>", "nil slice, safe to append"]
+        - ["Create (sized)", "<code>make([]T, n)</code>", "n elements, all zeroed"]
+        - ["Create (cap)", "<code>make([]T, 0, cap)</code>", "empty, pre-allocated"]
+        - ["Literal", "<code>[]T{a, b, c}</code>", "inline values"]
+        - ["Append", "<code>s = append(s, x)</code>", "must reassign"]
+        - ["Length", "<code>len(s)</code>", "items in use"]
+        - ["Capacity", "<code>cap(s)</code>", "backing array size"]
+        - ["Sub-slice", "<code>s[1:3]</code>", "index 1 and 2 (shares memory)"]
+        - ["Copy", "<code>copy(dst, src)</code>", "independent copy"]
+        - ["Delete item i", "<code>s = append(s[:i], s[i+1:]...)</code>", "removes element i"]
+
+    - type: flow
+      label: "Append spreading a slice"
+      icon: "💻"
+      content: |
+        // Spread one slice into append
+        base := []string{"nginx", "redis"}
+        extra := []string{"postgres", "kafka"}
+
+        // Spread extra... into append
+        all := append(base, extra...)
+        fmt.Println(all)
+        // [nginx redis postgres kafka]
+
+        // WARNING: base and all may share memory!
+        // Safe pattern: pre-allocate with make if you need independence
+
+    - type: table
+      label: "Array vs Slice — when to use"
+      icon: "⚖"
+      headers: ["Use", "Type", "Reason"]
+      rows:
+        - ["Fixed 3 zones", "<code>[3]string</code>", "size never changes, type safety"]
+        - ["Pod list (grows)", "<code>[]string</code>", "dynamic length"]
+        - ["Function params", "<code>[]T</code>", "slices almost always preferred"]
+        - ["Buffer (known size)", "<code>[512]byte</code>", "stack-allocated, no GC"]
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>Forgetting to reassign append</strong>: <code>append(s, x)</code> without <code>s =</code> discards the result."
+        - "<strong>Shared backing array</strong>: sub-slicing with <code>[:]</code> shares memory. Mutate one, affect both. Use <code>copy()</code> for independence."
+        - "<strong>Index out of range</strong>: accessing <code>s[len(s)]</code> panics at runtime — always check bounds."
+        - "<strong>nil vs empty slice</strong>: both work with append and len. <code>nil</code> slice marshals to <code>null</code> in JSON; empty slice marshals to <code>[]</code>."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Array</strong> [N]T = fixed, copied on assign | <strong>Slice</strong> []T = dynamic, shares backing array"
+    - "<strong>Always</strong> <code>s = append(s, x)</code> — never ignore the return"
+    - "<code>make([]T, 0, cap)</code> = pre-allocate to avoid repeated re-allocation on large appends"
