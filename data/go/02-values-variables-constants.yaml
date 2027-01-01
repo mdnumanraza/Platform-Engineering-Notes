@@ -16,7 +16,7 @@ columns:
         - ["<code>string</code>", "<code>name := \"nginx\"</code>", "<code>\"\"</code>"]
         - ["<code>bool</code>", "<code>healthy := true</code>", "<code>false</code>"]
         - ["<code>byte</code>", "<code>var b byte = 65</code>", "<code>0</code>"]
-        - ["<code>rune</code>", "<code>var r rune = '🐳'</code>", "<code>0</code>"]
+        - ["<code>rune</code>", "<code>var r rune = 'A'</code>", "<code>0</code>"]
 
     - type: notes
       label: "Variables — 3 ways to declare"
@@ -35,28 +35,23 @@ columns:
         package main
         import "fmt"
 
-        // Package-level variable (use var)
         var clusterName string = "prod-cluster"
 
         func main() {
-            // Shorthand inside function
             replicas := 3
             healthy  := true
             service  := "api-server"
 
-            // Multiple assignment
             min, max := 1, 10
 
-            // Update (= not :=)
             replicas = 5
 
             fmt.Println(service, replicas, healthy)
             // Output: api-server 5 true
 
-            // Zero value demo
             var timeout int
             fmt.Println(timeout) // Output: 0
-            _ = min              // _ discards unused value
+            _ = min
             _ = max
         }
 
@@ -68,7 +63,7 @@ columns:
         - "<code>const MaxRetries = 3</code> — value fixed at compile time, can never be reassigned."
         - "<code>const Port = 8080</code> — untyped constant, compatible with any numeric type that can hold 8080."
         - "Constants must be set from a value known at compile time — you cannot assign the result of a function call."
-        - "<strong>vs config</strong>: use <code>const</code> for things that <em>never</em> change (HTTP status codes, limits). Use env vars or config files for things that change per environment (DB URL, port)."
+        - "<strong>vs config</strong>: use <code>const</code> for things that <em>never</em> change (HTTP status codes, limits). Use env vars or config files for things that change per environment."
 
     - type: flow
       label: "Constants with iota"
@@ -108,15 +103,14 @@ columns:
         - ["<code>%.2f</code>", "float, 2 decimal places", "<code>0.50</code>"]
         - ["<code>%q</code>", "quoted string", "<code>\"nginx\"</code>"]
         - ["<code>%t</code>", "boolean", "<code>true</code>"]
-        - ["<code>%p</code>", "pointer address", "<code>0xc00001e0d8</code>"]
 
     - type: tips
       label: "Common Gotchas"
       icon: "⚠"
       items:
-        - "<strong>:= vs =</strong>: <code>:=</code> declares AND assigns (first use). <code>=</code> only assigns (variable already exists). Using <code>=</code> before declaration is a compile error."
+        - "<strong>:= vs =</strong>: <code>:=</code> declares AND assigns (first use). <code>=</code> only assigns (variable already exists)."
         - "<strong>Integer division</strong>: <code>5 / 2 = 2</code> not <code>2.5</code>. Use <code>float64(5) / 2</code> to get <code>2.5</code>."
-        - "<strong>== vs =</strong>: <code>==</code> compares values. <code>=</code> assigns. <code>if x = 5</code> is a compile error in Go (unlike C)."
+        - "<strong>== vs =</strong>: <code>==</code> compares values. <code>=</code> assigns. <code>if x = 5</code> is a compile error in Go."
         - "<strong>Floating-point precision</strong>: <code>0.1 + 0.2</code> is not exactly <code>0.3</code> — use integer cents for money."
 
 footer:

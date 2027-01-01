@@ -19,39 +19,31 @@ columns:
       icon: "📐"
       items:
         - "<code>func Name[T constraint](arg T) T</code> — <code>T</code> is the type parameter; <code>constraint</code> limits what types are allowed."
-        - "<code>any</code> — alias for <code>interface{}</code>. Accepts any type. Allows only operations valid for all types."
-        - "<code>comparable</code> — built-in. Types that support <code>==</code> and <code>!=</code>. Allows map keys."
+        - "<code>any</code> — alias for <code>interface{}</code>. Accepts any type."
+        - "<code>comparable</code> — built-in. Types that support <code>==</code> and <code>!=</code>."
         - "<strong>Type inference</strong>: Go often infers the type from the argument — you don't need to write <code>Min[int](3, 5)</code>, just <code>Min(3, 5)</code>."
-        - "<strong>Union constraints</strong>: <code>type Number interface { int | float64 }</code> — allows both types."
-        - "<code>~int</code> — tilde means: <code>int</code> AND any type whose <strong>underlying type</strong> is <code>int</code> (e.g. a custom <code>type MyInt int</code>)."
+        - "<code>~int</code> — tilde means: <code>int</code> AND any type whose <strong>underlying type</strong> is <code>int</code>."
 
     - type: flow
       label: "Generic function examples"
       icon: "💻"
       content: |
-        package main
-        import "fmt"
-
-        // --- 1. Simple generic: works for any ordered type ---
-        // Constraint: int | float64 | string
         type Ordered interface {
             ~int | ~float64 | ~string
         }
 
         func Min[T Ordered](a, b T) T {
-            if a < b {
-                return a
-            }
+            if a < b { return a }
             return b
         }
 
         func main() {
-            fmt.Println(Min(3, 5))       // 3  (int)
-            fmt.Println(Min(1.2, 0.8))   // 0.8 (float64)
-            fmt.Println(Min("b", "a"))   // a  (string)
+            fmt.Println(Min(3, 5))       // 3
+            fmt.Println(Min(1.2, 0.8))   // 0.8
+            fmt.Println(Min("b", "a"))   // a
         }
 
-        // --- 2. Generic function: filter a slice ---
+        // Generic filter
         func Filter[T any](items []T, keep func(T) bool) []T {
             result := make([]T, 0)
             for _, item := range items {
@@ -62,23 +54,17 @@ columns:
             return result
         }
 
-        // Usage
         pods := []string{"nginx-1", "redis-1", "nginx-2"}
         nginxOnly := Filter(pods, func(p string) bool {
             return p[:5] == "nginx"
         })
         fmt.Println(nginxOnly) // [nginx-1 nginx-2]
 
-        counts := []int{1, 5, 2, 8, 3}
-        large := Filter(counts, func(n int) bool { return n > 3 })
-        fmt.Println(large)     // [5 8]
-
   right:
     - type: flow
-      label: "Generic type (struct)"
+      label: "Generic Stack type"
       icon: "💻"
       content: |
-        // Generic Stack — works with any type T
         type Stack[T any] struct {
             items []T
         }
@@ -99,16 +85,11 @@ columns:
         }
 
         func main() {
-            // Stack of strings
             var podStack Stack[string]
             podStack.Push("nginx-1")
             podStack.Push("redis-1")
             pod, ok := podStack.Pop()
             fmt.Println(pod, ok)  // redis-1 true
-
-            // Stack of ints
-            var numStack Stack[int]
-            numStack.Push(42)
         }
 
     - type: table
@@ -116,33 +97,22 @@ columns:
       icon: "📋"
       headers: ["Constraint", "Meaning", "Allows"]
       rows:
-        - ["<code>any</code>", "any type", "no operations beyond assign"]
-        - ["<code>comparable</code>", "<code>==</code> / <code>!=</code> supported", "map keys, equality checks"]
+        - ["<code>any</code>", "any type", "assignment only"]
+        - ["<code>comparable</code>", "<code>==</code> / <code>!=</code> supported", "map keys, equality"]
         - ["<code>~int</code>", "int or types based on int", "arithmetic, comparison"]
-        - ["<code>int | float64</code>", "union: int or float64", "arithmetic on both"]
-        - ["custom interface", "methods listed", "call those methods"]
-
-    - type: notes
-      label: "Generics vs interface{} vs interface"
-      icon: "⚖"
-      items:
-        - "<strong>interface{} / any</strong>: accepts everything, but you lose type info. Need type assertion at runtime. Not type-safe."
-        - "<strong>Named interface (methods)</strong>: use when you care about <em>behaviour</em> — anything that can <code>Check()</code>. Works across different Go versions."
-        - "<strong>Generics</strong>: use when you care about <em>type consistency</em> in a data structure or algorithm — a stack, a filter, a min/max function. Type is fixed at call site; no runtime assertion needed."
-        - "<strong>Rule of thumb</strong>: prefer interfaces for polymorphism. Use generics to avoid code duplication for type-safe containers/algorithms."
+        - ["<code>int | float64</code>", "union", "arithmetic on both"]
 
     - type: tips
       label: "Common Gotchas"
       icon: "⚠"
       items:
-        - "<strong>any constraint is very limiting</strong>: <code>[T any]</code> only allows operations every type supports — basically nothing except assignment and printing. Use a specific constraint to unlock operations."
-        - "<strong>comparable ≠ panic-free</strong>: comparing interfaces with <code>==</code> can still panic at runtime if the dynamic type inside is not comparable (e.g. a slice inside an interface{})."
-        - "<strong>Generics are not always needed</strong>: if you only have 2 types, two plain functions may be clearer. Generics add complexity — use them when the type abstraction genuinely reduces duplication."
+        - "<strong>any constraint is very limiting</strong>: <code>[T any]</code> only allows operations every type supports — basically nothing except assignment."
+        - "<strong>Generics are not always needed</strong>: if you only have 2 types, two plain functions may be clearer."
         - "<strong>Go 1.18 required</strong>: confirm <code>go version</code> outputs 1.18+ before using type parameters."
 
 footer:
   label: "Memory Tricks"
   items:
     - "<code>func F[T Constraint](a T) T</code> — square brackets = type parameter, not array size"
-    - "<strong>Type inference</strong>: Go figures out T from arguments — you rarely need to write <code>F[int](x)</code>"
+    - "<strong>Type inference</strong>: Go figures out T from arguments — you rarely need <code>F[int](x)</code>"
     - "<strong>~T</strong> = T plus any named type built on T (like <code>type MyInt int</code>)"

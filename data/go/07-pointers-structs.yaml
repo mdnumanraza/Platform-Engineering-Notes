@@ -20,15 +20,11 @@ columns:
       label: "Pointer basics"
       icon: "💻"
       content: |
-        package main
-        import "fmt"
-
         func main() {
             replicas := 3
-            p := &replicas        // p is *int, holds address of replicas
+            p := &replicas        // p is *int
 
             fmt.Println(replicas) // 3
-            fmt.Println(p)        // 0xc00001e0d8  (memory address)
             fmt.Println(*p)       // 3  (dereference)
 
             *p = 5                // modify via pointer
@@ -37,12 +33,12 @@ columns:
 
         // Without pointer: function gets a COPY
         func noEffect(n int) {
-            n = 99          // changes local copy only
+            n = 99  // changes local copy only
         }
 
         // With pointer: function modifies original
         func scaleUp(n *int) {
-            *n = *n * 2     // modify via address
+            *n = *n * 2
         }
 
         func main2() {
@@ -60,24 +56,19 @@ columns:
         - "<strong>Zero value</strong>: all fields are zeroed when declared without values."
         - "Structs are <strong>value types</strong> — assignment copies all fields."
         - "Fields containing slices/maps/pointers still share underlying data after a copy."
-        - "<strong>Methods</strong>: functions attached to a struct. Value receiver gets a copy; pointer receiver can modify the original."
 
     - type: flow
       label: "Struct declaration and use"
       icon: "💻"
       content: |
-        package main
-        import "fmt"
-
         type Service struct {
             Name     string
             Replicas int
             Healthy  bool
-            Labels   map[string]string  // shared reference
+            Labels   map[string]string
         }
 
         func main() {
-            // Struct literal
             svc := Service{
                 Name:     "nginx",
                 Replicas: 3,
@@ -85,17 +76,13 @@ columns:
                 Labels:   map[string]string{"env": "prod"},
             }
 
-            // Field access
             fmt.Println(svc.Name)      // nginx
-            fmt.Println(svc.Replicas)  // 3
-
-            // Update
             svc.Replicas = 5
 
-            // Pointer to struct (avoids copy on method call)
+            // Pointer to struct
             p := &svc
-            p.Replicas = 10   // Go auto-dereferences: p.Replicas = (*p).Replicas
-            fmt.Println(svc.Replicas) // 10
+            p.Replicas = 10
+            fmt.Println(svc.Replicas)  // 10
         }
 
   right:
@@ -106,7 +93,6 @@ columns:
         - "<strong>Value receiver</strong> <code>func (s Service) Status()</code> — gets a copy. Can read, cannot modify the original."
         - "<strong>Pointer receiver</strong> <code>func (s *Service) Scale(n int)</code> — gets address. Can modify the original."
         - "<strong>Rule</strong>: if any method needs a pointer receiver, make all methods pointer receivers for consistency."
-        - "Go auto-takes the address when you call a pointer-receiver method on an addressable value: <code>svc.Scale(5)</code> works even if <code>svc</code> is a value (not a pointer)."
 
     - type: flow
       label: "Methods — value vs pointer receiver"
@@ -117,7 +103,7 @@ columns:
             Replicas int
         }
 
-        // Value receiver — read-only, gets a copy
+        // Value receiver — read-only
         func (d Deployment) Summary() string {
             return fmt.Sprintf("%s: %d replicas", d.Name, d.Replicas)
         }
@@ -127,19 +113,11 @@ columns:
             d.Replicas = n
         }
 
-        func (d *Deployment) ScaleUp() {
-            d.Replicas++
-        }
-
         func main() {
             dep := Deployment{Name: "api", Replicas: 2}
             fmt.Println(dep.Summary()) // api: 2 replicas
-
-            dep.Scale(5)               // modifies dep
+            dep.Scale(5)
             fmt.Println(dep.Replicas)  // 5
-
-            dep.ScaleUp()
-            fmt.Println(dep.Replicas)  // 6
         }
 
     - type: table
@@ -151,7 +129,6 @@ columns:
         - ["Read-only access", "Value <code>T</code>"]
         - ["Large struct (avoid copy)", "Pointer <code>*T</code>"]
         - ["Optional value (can be nil)", "Pointer <code>*T</code>"]
-        - ["Small struct, no mutation", "Value <code>T</code>"]
         - ["Method that mutates", "Pointer receiver <code>*T</code>"]
 
     - type: tips
@@ -159,9 +136,8 @@ columns:
       icon: "⚠"
       items:
         - "<strong>Nil pointer dereference</strong>: always check <code>if p != nil</code> before using <code>*p</code> or <code>p.Field</code>."
-        - "<strong>Struct copy shares maps/slices</strong>: copying a struct copies the map header, not the map data. Both copies share the same underlying map."
-        - "<strong>Value receiver won't modify original</strong>: common mistake is using a value receiver and expecting the struct to change. Use pointer receiver for mutations."
-        - "<strong>Slices don't need a pointer to share data</strong>: slices already contain a pointer internally. You only need <code>*[]T</code> if you want to replace the caller's slice variable itself."
+        - "<strong>Struct copy shares maps/slices</strong>: copying a struct copies the map header, not the map data."
+        - "<strong>Value receiver won't modify original</strong>: common mistake is using a value receiver and expecting the struct to change."
 
 footer:
   label: "Memory Tricks"

@@ -11,9 +11,8 @@ columns:
       items:
         - "<code>func name(param type) returnType { }</code> — basic declaration."
         - "<strong>Multiple return values</strong>: Go idiom for returning a result AND an error. <code>func deploy() (string, error)</code>."
-        - "Parameters are passed by <strong>value</strong> (copied). Slices, maps, and channels pass a header that shares underlying data — not deep copies."
-        - "<strong>Named return values</strong>: <code>func f() (n int, err error)</code> — names act as pre-declared variables; use <code>return</code> (naked) to return them."
-        - "Functions are <strong>first-class values</strong> — you can assign them to variables, pass them as arguments, and return them."
+        - "Parameters are passed by <strong>value</strong> (copied). Slices, maps, and channels pass a header that shares underlying data."
+        - "Functions are <strong>first-class values</strong> — assign to variables, pass as arguments, return them."
 
     - type: flow
       label: "Function examples"
@@ -25,7 +24,6 @@ columns:
             "errors"
         )
 
-        // Single return
         func greet(name string) string {
             return "Hello, " + name
         }
@@ -36,15 +34,6 @@ columns:
                 return 0, errors.New("division by zero")
             }
             return a / b, nil
-        }
-
-        // Early return on error
-        func deploy(service string) error {
-            if service == "" {
-                return errors.New("service name required")
-            }
-            fmt.Println("deploying", service)
-            return nil
         }
 
         func main() {
@@ -70,21 +59,17 @@ columns:
       label: "Variadic examples"
       icon: "💻"
       content: |
-        // Variadic function
         func restartAll(services ...string) {
             for _, s := range services {
                 fmt.Println("restarting", s)
             }
         }
 
-        // Call with individual args
         restartAll("nginx", "redis", "api")
 
-        // Spread a slice with ...
         pods := []string{"pod-1", "pod-2"}
-        restartAll(pods...)   // equivalent to restartAll("pod-1", "pod-2")
+        restartAll(pods...)
 
-        // Sum variadic ints
         func sum(nums ...int) int {
             total := 0
             for _, n := range nums {
@@ -101,7 +86,6 @@ columns:
       items:
         - "A <strong>closure</strong> is a function that captures variables from the surrounding scope."
         - "Think of it as a function bundled with a small piece of private state."
-        - "Analogy: a vending machine (function) with its own internal counter (captured variable)."
         - "Each call to the outer function creates a <strong>new, independent</strong> closure with its own copy of the captured state."
         - "<strong>Captured variable is shared by reference</strong> — mutating it inside the closure changes the same variable."
 
@@ -109,7 +93,6 @@ columns:
       label: "Closure examples"
       icon: "💻"
       content: |
-        // Closure capturing a counter
         func makeCounter(name string) func() int {
             count := 0
             return func() int {
@@ -124,10 +107,10 @@ columns:
 
         nginx() // nginx restart #1
         nginx() // nginx restart #2
-        redis() // redis restart #1  ← independent counter!
+        redis() // redis restart #1  — independent counter!
         nginx() // nginx restart #3
 
-        // Practical: rate limiter factory
+        // Rate limiter factory
         func makeRateLimiter(max int) func() bool {
             calls := 0
             return func() bool {
@@ -140,26 +123,15 @@ columns:
         fmt.Println(allow()) // true
         fmt.Println(allow()) // true
         fmt.Println(allow()) // true
-        fmt.Println(allow()) // false — limit reached
+        fmt.Println(allow()) // false
 
     - type: tips
       label: "Common Gotchas"
       icon: "⚠"
       items:
-        - "<strong>Loop variable capture</strong> (Go &lt; 1.22): closures in a loop all captured the same loop variable. In Go 1.22+, each iteration gets its own variable. Safest fix for older Go: <code>v := v</code> inside the loop before the closure."
-        - "<strong>Ignoring error return</strong>: <code>result, _ := divide(a, b)</code> — using <code>_</code> discards the error silently. Only do this when you are certain the error cannot happen."
-        - "<strong>Variadic spread</strong>: passing <code>slice...</code> shares the underlying array. Appending inside the function may affect the caller's slice."
-        - "<strong>Named returns</strong>: naked <code>return</code> is convenient but can be confusing in long functions. Use explicit returns for clarity."
-
-    - type: table
-      label: "Functions as values"
-      icon: "📋"
-      headers: ["Pattern", "Example"]
-      rows:
-        - ["Assign to var", "<code>fn := fmt.Println</code>"]
-        - ["Pass as param", "<code>func apply(f func(string))</code>"]
-        - ["Return function", "<code>func makeLogger() func(string)</code>"]
-        - ["Anonymous func", "<code>func(x int) int { return x * 2 }(5)</code>"]
+        - "<strong>Loop variable capture (Go &lt; 1.22)</strong>: closures in a loop all captured the same loop variable. Safest fix: <code>v := v</code> inside the loop before the closure."
+        - "<strong>Ignoring error return</strong>: <code>result, _ := divide(a, b)</code> — using <code>_</code> discards the error silently."
+        - "<strong>Named returns</strong>: naked <code>return</code> is convenient but can be confusing in long functions."
 
 footer:
   label: "Memory Tricks"

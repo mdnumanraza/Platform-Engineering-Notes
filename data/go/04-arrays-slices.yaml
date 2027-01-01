@@ -18,13 +18,11 @@ columns:
       label: "Array examples"
       icon: "💻"
       content: |
-        // Declare with size
         var nodes [3]string
         nodes[0] = "node-1"
         nodes[1] = "node-2"
         nodes[2] = "node-3"
 
-        // Literal declaration
         ports := [3]int{80, 443, 8080}
 
         // Let compiler count
@@ -36,7 +34,7 @@ columns:
         // Arrays are copied on assignment!
         copy := zones
         copy[0] = "changed"
-        fmt.Println(zones[0])  // still "eu-west-1a"
+        fmt.Println(zones[0])     // still "eu-west-1a"
 
     - type: notes
       label: "Slices — dynamic arrays (use these)"
@@ -52,21 +50,18 @@ columns:
       label: "Slice operations"
       icon: "💻"
       content: |
-        // Make a slice with length and capacity
         pods := make([]string, 0, 5) // len=0, cap=5
 
-        // Append (always reassign!)
         pods = append(pods, "nginx-1")
         pods = append(pods, "nginx-2", "nginx-3")
 
         fmt.Println(len(pods), cap(pods)) // 3 5
 
-        // Slice of a slice [low:high] — shares backing array
-        first2 := pods[0:2]         // ["nginx-1", "nginx-2"]
+        // Sub-slice shares backing array
+        first2 := pods[0:2]
         first2[0] = "changed"
-        fmt.Println(pods[0])        // "changed" — shared memory!
+        fmt.Println(pods[0])     // "changed" — shared memory!
 
-        // Literal slice
         envs := []string{"dev", "staging", "prod"}
 
         // Copy to independent slice
@@ -91,27 +86,22 @@ columns:
         - ["Delete item i", "<code>s = append(s[:i], s[i+1:]...)</code>", "removes element i"]
 
     - type: flow
-      label: "Append spreading a slice"
+      label: "Spread a slice into append"
       icon: "💻"
       content: |
-        // Spread one slice into append
-        base := []string{"nginx", "redis"}
+        base  := []string{"nginx", "redis"}
         extra := []string{"postgres", "kafka"}
 
-        // Spread extra... into append
         all := append(base, extra...)
         fmt.Println(all)
         // [nginx redis postgres kafka]
-
-        // WARNING: base and all may share memory!
-        // Safe pattern: pre-allocate with make if you need independence
 
     - type: table
       label: "Array vs Slice — when to use"
       icon: "⚖"
       headers: ["Use", "Type", "Reason"]
       rows:
-        - ["Fixed 3 zones", "<code>[3]string</code>", "size never changes, type safety"]
+        - ["Fixed 3 zones", "<code>[3]string</code>", "size never changes"]
         - ["Pod list (grows)", "<code>[]string</code>", "dynamic length"]
         - ["Function params", "<code>[]T</code>", "slices almost always preferred"]
         - ["Buffer (known size)", "<code>[512]byte</code>", "stack-allocated, no GC"]
@@ -123,7 +113,7 @@ columns:
         - "<strong>Forgetting to reassign append</strong>: <code>append(s, x)</code> without <code>s =</code> discards the result."
         - "<strong>Shared backing array</strong>: sub-slicing with <code>[:]</code> shares memory. Mutate one, affect both. Use <code>copy()</code> for independence."
         - "<strong>Index out of range</strong>: accessing <code>s[len(s)]</code> panics at runtime — always check bounds."
-        - "<strong>nil vs empty slice</strong>: both work with append and len. <code>nil</code> slice marshals to <code>null</code> in JSON; empty slice marshals to <code>[]</code>."
+        - "<strong>nil vs empty slice</strong>: nil marshals to <code>null</code> in JSON; empty slice marshals to <code>[]</code>."
 
 footer:
   label: "Memory Tricks"

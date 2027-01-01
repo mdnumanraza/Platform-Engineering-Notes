@@ -19,12 +19,12 @@ columns:
       label: "For loop patterns"
       icon: "💻"
       content: |
-        // 1. Classic loop (like C for)
+        // 1. Classic loop
         for i := 0; i < 5; i++ {
             fmt.Println("replica", i)
         }
 
-        // 2. While-style (condition only)
+        // 2. While-style
         retries := 0
         for retries < 3 {
             fmt.Println("attempt", retries)
@@ -39,10 +39,10 @@ columns:
             }
         }
 
-        // 4. continue — skip an iteration
+        // 4. continue — skip iteration
         for i := 0; i < 5; i++ {
             if i == 2 {
-                continue // skip replica 2
+                continue
             }
             fmt.Println("deploy to", i)
         }
@@ -54,13 +54,12 @@ columns:
         - "Condition does <strong>not</strong> need parentheses: <code>if x > 0 { }</code> not <code>if (x > 0) { }</code>."
         - "Braces <code>{ }</code> are <strong>always required</strong>, even for single-line bodies."
         - "<strong>Short statement</strong>: <code>if err := doWork(); err != nil { }</code> — declare a variable scoped to the if block."
-        - "<code>&amp;&amp;</code> = AND, <code>||</code> = OR, <code>!</code> = NOT. Short-circuit: <code>&amp;&amp;</code> stops at first false, <code>||</code> stops at first true."
+        - "<code>&amp;&amp;</code> = AND, <code>||</code> = OR, <code>!</code> = NOT."
 
     - type: flow
       label: "If/else patterns"
       icon: "💻"
       content: |
-        // Basic if/else
         replicas := 5
         if replicas > 3 {
             fmt.Println("high load")
@@ -75,14 +74,10 @@ columns:
             fmt.Println("deploy failed:", err)
             return
         }
-        fmt.Println("deployed successfully")
 
         // Logical operators
         if cpu > 80 && memory > 90 {
             fmt.Println("critical: scale now")
-        }
-        if !healthy || restarts > 5 {
-            fmt.Println("pod unhealthy")
         }
 
   right:
@@ -92,7 +87,6 @@ columns:
       items:
         - "Go switch <strong>does NOT fall through by default</strong> — unlike C/Java. Each case is independent."
         - "No need for <code>break</code> at the end of each case — it's automatic."
-        - "Use <code>fallthrough</code> explicitly when you want C-style fallthrough (rare)."
         - "Cases can be <strong>grouped</strong>: <code>case \"a\", \"b\":</code>"
         - "<strong>Expression-less switch</strong>: <code>switch { case x > 5: }</code> works like a cleaner if/else chain."
 
@@ -124,15 +118,6 @@ columns:
             fmt.Println("over-provisioned")
         default:
             fmt.Println("normal range")
-        }
-
-        // 3. Type switch (useful with interfaces)
-        var val interface{} = "hello"
-        switch v := val.(type) {
-        case string:
-            fmt.Println("string:", v)
-        case int:
-            fmt.Println("int:", v)
         }
 
     - type: table

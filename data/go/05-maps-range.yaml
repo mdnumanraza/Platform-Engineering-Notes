@@ -14,7 +14,6 @@ columns:
         - "<strong>Keys must be comparable</strong>: strings, ints, bools work. Slices do not."
         - "<strong>nil map reads return zero value</strong> (safe). <strong>nil map writes panic</strong> (unsafe) — always initialise with <code>make</code> or a literal."
         - "<strong>Iteration order is random</strong> — never assume a consistent order."
-        - "Maps share underlying data like slices — assigning <code>b := a</code> gives both variables the same map."
 
     - type: flow
       label: "Map operations"
@@ -22,24 +21,24 @@ columns:
       content: |
         // Create — literal
         replicas := map[string]int{
-            "nginx":   3,
-            "redis":   1,
-            "api":     5,
+            "nginx":  3,
+            "redis":  1,
+            "api":    5,
         }
 
-        // Create — make (empty, ready to write)
+        // Create — make
         labels := make(map[string]string)
 
-        // Insert / update
-        labels["env"] = "production"
+        labels["env"]  = "production"
         labels["team"] = "platform"
 
         // Read
         count := replicas["nginx"]  // 3
-        // Missing key returns zero value:
+
+        // Missing key returns zero value
         missing := replicas["kafka"] // 0, no panic
 
-        // Check existence (value, ok pattern)
+        // Check existence
         count, ok := replicas["kafka"]
         if !ok {
             fmt.Println("kafka not found")
@@ -48,12 +47,11 @@ columns:
         // Delete
         delete(replicas, "redis")
 
-        // Length
         fmt.Println(len(replicas)) // 2
 
         // Panic: writing to nil map
         var bad map[string]int
-        // bad["x"] = 1  ← PANIC: assignment to entry in nil map
+        // bad["x"] = 1  <- PANIC
 
     - type: notes
       label: "Range — iterate everything"
@@ -64,7 +62,7 @@ columns:
         - "For maps: returns <code>key, value</code>."
         - "For strings: returns <code>byte-offset, rune</code> (Unicode code point, not byte)."
         - "Use <code>_</code> to ignore index or key: <code>for _, v := range s</code>."
-        - "<strong>The value is a copy</strong> — modifying <code>v</code> in range does not modify the original. Use index to modify: <code>s[i] = newVal</code>."
+        - "<strong>The value is a copy</strong> — modifying <code>v</code> in range does not modify the original."
 
   right:
     - type: flow
@@ -77,16 +75,10 @@ columns:
         for i, pod := range pods {
             fmt.Println(i, pod)
         }
-        // 0 nginx-1 / 1 redis-1 / 2 api-1
 
-        // Value only (ignore index)
+        // Value only
         for _, pod := range pods {
             fmt.Println("restart:", pod)
-        }
-
-        // Index only (ignore value)
-        for i := range pods {
-            fmt.Println("slot:", i)
         }
 
         // Map range (order is random!)
@@ -101,10 +93,9 @@ columns:
         }
 
         // String range — gives rune (Unicode)
-        for offset, r := range "café" {
+        for offset, r := range "cafe" {
             fmt.Printf("%d: %c\n", offset, r)
         }
-        // 0:c  1:a  2:f  4:é  (é is 2 bytes, offset jumps by 2)
 
     - type: table
       label: "Range reference table"
@@ -117,29 +108,17 @@ columns:
         - ["<code>string</code>", "byte offset", "rune (int32)", "UTF-8 decoded"]
         - ["<code>chan T</code>", "value (T)", "—", "blocks until close"]
 
-    - type: table
-      label: "Map vs Slice — when to use"
-      icon: "⚖"
-      headers: ["Need", "Use"]
-      rows:
-        - ["Ordered list of pods", "<code>[]string</code>"]
-        - ["Lookup by name", "<code>map[string]Pod</code>"]
-        - ["Count per service", "<code>map[string]int</code>"]
-        - ["Labels (k=v pairs)", "<code>map[string]string</code>"]
-        - ["Fixed cluster zones", "<code>[3]string</code>"]
-
     - type: tips
       label: "Common Gotchas"
       icon: "⚠"
       items:
-        - "<strong>Nil map write panics</strong>: always initialise before writing. Read from nil map is fine (returns zero)."
-        - "<strong>Range value is a copy</strong>: <code>for _, v := range structs { v.Field = x }</code> does nothing to the original. Use <code>structs[i].Field = x</code>."
+        - "<strong>Nil map write panics</strong>: always initialise before writing. Read from nil map is fine."
+        - "<strong>Range value is a copy</strong>: <code>for _, v := range structs { v.Field = x }</code> does nothing to the original."
         - "<strong>Map order is not guaranteed</strong>: do not write tests that assume map iteration order."
-        - "<strong>String range gives runes, not bytes</strong>: <code>\"café\"</code> has 4 runes but 5 bytes (<code>é</code> is 2 bytes in UTF-8)."
 
 footer:
   label: "Memory Tricks"
   items:
     - "<strong>map[K]V</strong>: lookup by key | always check <code>v, ok := m[k]</code> to distinguish missing vs zero"
     - "<strong>range value = copy</strong>: read it, but modify original via index"
-    - "<strong>delete(m, k)</strong> is safe even if key doesn't exist — no error"
+    - "<strong>delete(m, k)</strong> is safe even if key does not exist"

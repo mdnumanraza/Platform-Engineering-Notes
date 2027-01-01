@@ -10,42 +10,32 @@ columns:
       icon: "📡"
       items:
         - "A <strong>channel</strong> is a typed pipe through which goroutines send and receive values."
-        - "Go motto: <em>\"Don't communicate by sharing memory; share memory by communicating.\"</em>"
+        - "Go motto: <em>Do not communicate by sharing memory; share memory by communicating.</em>"
         - "Analogy: a channel is like a conveyor belt between two rooms — one person puts items on, the other picks them up."
-        - "<strong>Unbuffered</strong>: sender blocks until receiver is ready (rendezvous). Synchronises two goroutines."
+        - "<strong>Unbuffered</strong>: sender blocks until receiver is ready. Synchronises two goroutines."
         - "<strong>Buffered</strong>: sender can proceed until the buffer is full. Like a queue with limited capacity."
-        - "<strong>Close a channel</strong> to signal no more values. The receiver can detect this."
         - "<strong>Only the sender should close</strong> a channel — closing from the receiver side or closing twice panics."
 
     - type: flow
       label: "Channel basics"
       icon: "💻"
       content: |
-        package main
-        import "fmt"
-
         func main() {
-            // Create unbuffered channel
             results := make(chan string)
 
-            // Producer goroutine — sends results
             go func() {
                 results <- "nginx: OK"
                 results <- "redis: OK"
                 results <- "api: OK"
-                close(results)   // signal done
+                close(results)
             }()
 
-            // Consumer — range until closed
             for r := range results {
                 fmt.Println(r)
             }
-            // nginx: OK
-            // redis: OK
-            // api: OK
 
-            // Manual receive with ok
-            ch := make(chan int, 2)  // buffered, capacity 2
+            // Buffered channel
+            ch := make(chan int, 2)
             ch <- 1
             ch <- 2
             close(ch)
@@ -58,72 +48,21 @@ columns:
             fmt.Println(v, ok)  // 0 false (drained + closed)
         }
 
-    - type: flow
-      label: "Fan-out pattern (concurrent checks)"
-      icon: "💻"
-      content: |
-        package main
-        import (
-            "fmt"
-            "sync"
-        )
-
-        type Result struct {
-            Service string
-            Healthy bool
-        }
-
-        func check(svc string, ch chan<- Result, wg *sync.WaitGroup) {
-            defer wg.Done()
-            // ch is send-only (chan<- Result)
-            ch <- Result{Service: svc, Healthy: true}
-        }
-
-        func main() {
-            services := []string{"nginx", "redis", "api"}
-            results := make(chan Result, len(services))
-
-            var wg sync.WaitGroup
-            for _, svc := range services {
-                wg.Add(1)
-                go check(svc, results, &wg)
-            }
-
-            // Close channel after all goroutines finish
-            go func() {
-                wg.Wait()
-                close(results)
-            }()
-
-            for r := range results {
-                status := "DOWN"
-                if r.Healthy { status = "UP" }
-                fmt.Printf("%-10s %s\n", r.Service, status)
-            }
-        }
-
   right:
     - type: notes
       label: "Select — wait on multiple channels"
       icon: "🔀"
       items:
         - "<code>select</code> blocks until one of its cases can proceed, then executes it."
-        - "If multiple cases are ready simultaneously, Go picks one <strong>at random</strong> — not the first one listed."
+        - "If multiple cases are ready simultaneously, Go picks one <strong>at random</strong>."
         - "A <code>default</code> case makes select non-blocking."
         - "Primary use cases: timeouts, cancellation, combining multiple data sources."
 
     - type: flow
-      label: "Select examples"
+      label: "Select and context cancellation"
       icon: "💻"
       content: |
-        package main
-        import (
-            "context"
-            "fmt"
-            "time"
-        )
-
-        // --- Timeout pattern ---
+        // Timeout pattern
         func fetchWithTimeout(ch <-chan string) {
             select {
             case result := <-ch:
@@ -133,7 +72,7 @@ columns:
             }
         }
 
-        // --- Context cancellation ---
+        // Context cancellation
         func worker(ctx context.Context, name string) {
             for {
                 select {
@@ -149,14 +88,11 @@ columns:
 
         func main() {
             ctx, cancel := context.WithTimeout(
-                context.Background(),
-                2*time.Second,
-            )
+                context.Background(), 2*time.Second)
             defer cancel()
 
             go worker(ctx, "nginx-worker")
             <-ctx.Done()
-            fmt.Println("main: done")
         }
 
     - type: table
@@ -169,21 +105,19 @@ columns:
         - ["Fan-in", "N goroutines → one channel", "collect results"]
         - ["Timeout", "<code>select + time.After</code>", "don't wait forever"]
         - ["Cancel", "<code>context.WithCancel</code>", "propagate stop signal"]
-        - ["Pipeline", "goroutines chained by channels", "transform data in stages"]
 
     - type: tips
       label: "Common Gotchas"
       icon: "⚠"
       items:
         - "<strong>Sending on closed channel panics</strong>: only close from the sender side, after all sends are done."
-        - "<strong>Receiving from closed empty channel returns zero+false</strong>: always use <code>v, ok := &lt;-ch</code> or <code>range ch</code> to detect close."
-        - "<strong>Goroutine leak</strong>: a goroutine blocked on a channel send/receive with no one on the other side runs forever. Always pair producers with consumers, and use context to cancel."
-        - "<strong>Deadlock</strong>: all goroutines blocked waiting for each other. Go detects this and panics: <em>all goroutines are asleep - deadlock!</em>"
-        - "<strong>select is not FIFO</strong>: multiple ready cases are chosen randomly. Do not rely on ordering."
+        - "<strong>Receiving from closed empty channel returns zero+false</strong>: use <code>v, ok := &lt;-ch</code> or <code>range ch</code>."
+        - "<strong>Goroutine leak</strong>: a goroutine blocked on a channel with no one on the other side runs forever."
+        - "<strong>Deadlock</strong>: all goroutines blocked waiting for each other. Go detects this and panics."
 
 footer:
   label: "Memory Tricks"
   items:
     - "<code>make(chan T)</code> = unbuffered | <code>make(chan T, n)</code> = buffered with capacity n"
     - "<strong>Only sender closes</strong>. Receive from closed = (zero, false). Send to closed = panic"
-    - "<strong>select</strong> = switch for channels. Multiple ready? Random choice. Use <code>default</code> for non-blocking"
+    - "<strong>select</strong> = switch for channels. Multiple ready? Random choice"
