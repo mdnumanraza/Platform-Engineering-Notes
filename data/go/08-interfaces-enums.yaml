@@ -1,0 +1,160 @@
+topic: Go
+chapter: "08 · OOP Patterns"
+title: "Interfaces & Enums"
+page: 8
+
+columns:
+  left:
+    - type: notes
+      label: "Interfaces — behaviour contracts"
+      icon: "📜"
+      items:
+        - "An <strong>interface</strong> defines a set of method signatures. Any type that implements all those methods satisfies the interface — no explicit declaration needed."
+        - "This is called <strong>implicit implementation</strong>. Unlike Java/C#, you never write <code>implements</code>."
+        - "Analogy: if something can <code>Start()</code> and <code>Stop()</code>, it is a <code>Service</code> — regardless of what it is underneath."
+        - "<strong>Interface value</strong>: holds (concrete type, value) pair. A nil interface has no type and no value."
+        - "<strong>Typed nil gotcha</strong>: an interface holding a <code>*MyType(nil)</code> is NOT nil — the interface itself has a type."
+
+    - type: flow
+      label: "Interface example"
+      icon: "💻"
+      content: |
+        package main
+        import "fmt"
+
+        // Define an interface
+        type HealthChecker interface {
+            Check() bool
+            Name() string
+        }
+
+        // Type 1: HTTP service
+        type HTTPService struct{ URL string }
+        func (h HTTPService) Check() bool  { return true }   // simplified
+        func (h HTTPService) Name() string { return h.URL }
+
+        // Type 2: database
+        type Database struct{ Host string }
+        func (d *Database) Check() bool  { return d.Host != "" }
+        func (d *Database) Name() string { return "db:" + d.Host }
+
+        // Works with any HealthChecker
+        func report(hc HealthChecker) {
+            status := "DOWN"
+            if hc.Check() {
+                status = "UP"
+            }
+            fmt.Printf("%-20s %s\n", hc.Name(), status)
+        }
+
+        func main() {
+            services := []HealthChecker{
+                HTTPService{URL: "http://api:8080"},
+                &Database{Host: "postgres:5432"},
+            }
+            for _, s := range services {
+                report(s)
+            }
+        }
+        // http://api:8080      UP
+        // db:postgres:5432     UP
+
+    - type: notes
+      label: "Useful built-in interfaces"
+      icon: "📦"
+      items:
+        - "<code>error</code> — <code>Error() string</code>. The standard error interface."
+        - "<code>fmt.Stringer</code> — <code>String() string</code>. Controls how a type prints with <code>%v</code> or <code>fmt.Println</code>."
+        - "<code>io.Reader</code> — <code>Read(p []byte) (n int, err error)</code>. Anything you can read from."
+        - "<code>io.Writer</code> — <code>Write(p []byte) (n int, err error)</code>. Anything you can write to."
+        - "These four interfaces appear everywhere in the standard library."
+
+  right:
+    - type: notes
+      label: "Enums — Go's approach"
+      icon: "🔢"
+      items:
+        - "Go has <strong>no built-in enum keyword</strong>. The pattern: named type + typed constants + <code>iota</code>."
+        - "<code>iota</code> is a counter that resets to 0 in each <code>const</code> block and increments for each constant."
+        - "Adding a <code>String() string</code> method makes the enum print human-readable names."
+        - "<strong>Never change the order of iota constants</strong> if you store the numeric values in a database or send them over a network — the numbers will shift."
+        - "<strong>String-backed constants</strong> are a safer alternative when values are stored or shared externally."
+
+    - type: flow
+      label: "Enum pattern with iota"
+      icon: "💻"
+      content: |
+        package main
+        import "fmt"
+
+        // 1. Declare a named type
+        type PodPhase int
+
+        // 2. Typed constants with iota
+        const (
+            PhaseUnknown PodPhase = iota  // 0
+            PhasePending                  // 1
+            PhaseRunning                  // 2
+            PhaseFailed                   // 3
+            PhaseSucceeded               // 4
+        )
+
+        // 3. String() for readable output
+        func (p PodPhase) String() string {
+            switch p {
+            case PhasePending:   return "Pending"
+            case PhaseRunning:   return "Running"
+            case PhaseFailed:    return "Failed"
+            case PhaseSucceeded: return "Succeeded"
+            default:             return "Unknown"
+            }
+        }
+
+        func main() {
+            phase := PhaseRunning
+            fmt.Println(phase)         // Running  (uses String())
+            fmt.Println(int(phase))    // 2
+
+            // Switch on enum
+            switch phase {
+            case PhaseRunning:
+                fmt.Println("all good")
+            case PhaseFailed:
+                fmt.Println("alert!")
+            }
+        }
+
+        // String-backed enum (safer for external storage)
+        type Env string
+        const (
+            EnvDev     Env = "development"
+            EnvStaging Env = "staging"
+            EnvProd    Env = "production"
+        )
+
+    - type: table
+      label: "Interface vs Struct decision"
+      icon: "⚖"
+      headers: ["When", "Use"]
+      rows:
+        - ["Define shared behaviour", "Interface"]
+        - ["Hold data + behaviour together", "Struct + methods"]
+        - ["Accept multiple concrete types", "Interface parameter"]
+        - ["Testing with fakes/mocks", "Interface (swap implementations)"]
+        - ["Enum-like named values", "Named type + const + iota"]
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>Typed nil interface</strong>: <code>var p *MyType = nil; var i Interface = p</code> — <code>i != nil</code> is true. The interface has a type, so it is not nil. Return <code>nil</code> directly, not a typed nil pointer."
+        - "<strong>Pointer vs value receiver for interface</strong>: if a method uses a pointer receiver, only <code>*T</code> satisfies the interface, not <code>T</code>."
+        - "<strong>iota ordering</strong>: inserting a new constant in the middle shifts all values below it. Use string-backed enums when numeric stability matters."
+        - "<strong>Zero value validity</strong>: <code>PhaseUnknown = 0</code> — an uninitialized <code>PodPhase</code> is <code>PhaseUnknown</code>. Design with this in mind."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Interface</strong> = list of methods. Any type with those methods automatically satisfies it — no <code>implements</code> needed"
+    - "<strong>iota</strong>: starts at 0, auto-increments. Resets in each <code>const</code> block"
+    - "<strong>String() string</strong> method = custom print format (implements fmt.Stringer)"

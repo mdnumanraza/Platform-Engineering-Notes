@@ -1,0 +1,163 @@
+topic: Go
+chapter: "15 · REST API"
+title: "Building a REST API"
+page: 15
+
+columns:
+  left:
+    - type: notes
+      label: "HTTP server fundamentals"
+      icon: "🌐"
+      items:
+        - "Go's <code>net/http</code> standard library is enough to build production-quality HTTP services — no framework needed."
+        - "<strong>Handler</strong>: a function with signature <code>func(w http.ResponseWriter, r *http.Request)</code>. Called for each matching request."
+        - "<strong>Mux (multiplexer)</strong>: routes incoming requests to the right handler by method and path."
+        - "Go 1.22+ enhanced <code>http.ServeMux</code> with method and path-variable routing: <code>POST /services/{name}</code>."
+        - "<strong>JSON</strong>: use <code>encoding/json</code>. <code>json.Encode</code> writes to a writer. <code>json.Decode</code> reads from a reader."
+
+    - type: flow
+      label: "Complete in-memory REST API"
+      icon: "💻"
+      content: |
+        package main
+
+        import (
+            "encoding/json"
+            "fmt"
+            "net/http"
+            "sync"
+        )
+
+        // Model
+        type Service struct {
+            Name     string `json:"name"`
+            Replicas int    `json:"replicas"`
+        }
+
+        // In-memory store (thread-safe)
+        type Store struct {
+            mu       sync.RWMutex
+            services map[string]Service
+        }
+
+        func NewStore() *Store {
+            return &Store{services: make(map[string]Service)}
+        }
+
+        func (s *Store) Get(name string) (Service, bool) {
+            s.mu.RLock()
+            defer s.mu.RUnlock()
+            svc, ok := s.services[name]
+            return svc, ok
+        }
+
+        func (s *Store) Set(svc Service) {
+            s.mu.Lock()
+            defer s.mu.Unlock()
+            s.services[svc.Name] = svc
+        }
+
+        func (s *Store) All() []Service {
+            s.mu.RLock()
+            defer s.mu.RUnlock()
+            out := make([]Service, 0, len(s.services))
+            for _, v := range s.services {
+                out = append(out, v)
+            }
+            return out
+        }
+
+  right:
+    - type: flow
+      label: "Handlers, routing, and JSON"
+      icon: "💻"
+      content: |
+        // Helper: write JSON response
+        func writeJSON(w http.ResponseWriter, status int, v any) {
+            w.Header().Set("Content-Type", "application/json")
+            w.WriteHeader(status)
+            json.NewEncoder(w).Encode(v)
+        }
+
+        // Helper: decode JSON body
+        func readJSON(r *http.Request, v any) error {
+            r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
+            return json.NewDecoder(r.Body).Decode(v)
+        }
+
+        func main() {
+            store := NewStore()
+            mux := http.NewServeMux()
+
+            // GET /services  — list all
+            mux.HandleFunc("GET /services", func(w http.ResponseWriter, r *http.Request) {
+                writeJSON(w, http.StatusOK, store.All())
+            })
+
+            // POST /services — create
+            mux.HandleFunc("POST /services", func(w http.ResponseWriter, r *http.Request) {
+                var svc Service
+                if err := readJSON(r, &svc); err != nil {
+                    writeJSON(w, http.StatusBadRequest,
+                        map[string]string{"error": "invalid json"})
+                    return
+                }
+                if svc.Name == "" {
+                    writeJSON(w, http.StatusBadRequest,
+                        map[string]string{"error": "name required"})
+                    return
+                }
+                store.Set(svc)
+                writeJSON(w, http.StatusCreated, svc)
+            })
+
+            // GET /services/{name} — get one
+            mux.HandleFunc("GET /services/{name}", func(w http.ResponseWriter, r *http.Request) {
+                name := r.PathValue("name") // Go 1.22+
+                svc, ok := store.Get(name)
+                if !ok {
+                    writeJSON(w, http.StatusNotFound,
+                        map[string]string{"error": "not found"})
+                    return
+                }
+                writeJSON(w, http.StatusOK, svc)
+            })
+
+            // Health endpoint
+            mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+                writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+            })
+
+            fmt.Println("listening on :8080")
+            http.ListenAndServe(":8080", mux)
+        }
+
+    - type: table
+      label: "HTTP status codes cheatsheet"
+      icon: "📋"
+      headers: ["Code", "Constant", "Meaning"]
+      rows:
+        - ["200", "<code>StatusOK</code>", "success, body has data"]
+        - ["201", "<code>StatusCreated</code>", "resource created"]
+        - ["204", "<code>StatusNoContent</code>", "success, no body"]
+        - ["400", "<code>StatusBadRequest</code>", "client sent bad data"]
+        - ["404", "<code>StatusNotFound</code>", "resource not found"]
+        - ["409", "<code>StatusConflict</code>", "already exists"]
+        - ["500", "<code>StatusInternalServerError</code>", "server bug"]
+
+    - type: table
+      label: "JSON struct tags"
+      icon: "🏷"
+      headers: ["Tag", "Effect"]
+      rows:
+        - ["<code>json:\"name\"</code>", "rename field in JSON"]
+        - ["<code>json:\"name,omitempty\"</code>", "omit if zero value"]
+        - ["<code>json:\"-\"</code>", "always omit (never serialise)"]
+        - ["<code>json:\"name,string\"</code>", "marshal number as string"]
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Handler signature</strong>: <code>func(w http.ResponseWriter, r *http.Request)</code>"
+    - "<strong>In-memory state needs a mutex</strong>: concurrent HTTP requests hit handlers simultaneously"
+    - "<strong>Always check and close r.Body</strong> | Use MaxBytesReader to limit request size"

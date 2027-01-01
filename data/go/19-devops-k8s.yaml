@@ -1,0 +1,160 @@
+topic: Go
+chapter: "19 · DevOps — K8s & Production"
+title: "Kubernetes Integrations & Production Patterns"
+page: 19
+
+columns:
+  left:
+    - type: notes
+      label: "Go tools for Kubernetes"
+      icon: "☸"
+      items:
+        - "<strong>client-go</strong>: the official Kubernetes Go client library. An external dependency — not in the standard library."
+        - "<strong>Before using client-go</strong>: understand kubeconfig, contexts, namespaces, RBAC, and the Kubernetes API. A misconfigured client can read secrets or trigger rollouts."
+        - "<strong>Simpler alternative for DevOps tools</strong>: shell out to <code>kubectl</code> using <code>exec.CommandContext</code> for read-only operations."
+        - "<strong>Never print a kubeconfig</strong> — it contains credentials."
+        - "For learning, use a local cluster: <code>kind</code>, <code>k3d</code>, or <code>minikube</code>. Test with fakes/mocks before touching a real cluster."
+
+    - type: notes
+      label: "Calling kubectl safely from Go"
+      icon: "🖥"
+      items:
+        - "For simple automation: run <code>kubectl</code> as a subprocess. Easy, testable, no external dependencies."
+        - "Pass arguments separately — never build a shell string from user input."
+        - "Capture stderr for error details. Check the exit code."
+        - "Add context timeout so a hung kubectl call doesn't block your program forever."
+
+    - type: flow
+      label: "kubectl via os/exec (safe pattern)"
+      icon: "💻"
+      content: |
+        package main
+
+        import (
+            "context"
+            "encoding/json"
+            "fmt"
+            "os/exec"
+            "time"
+        )
+
+        type PodInfo struct {
+            Name      string `json:"name"`
+            Namespace string `json:"namespace"`
+        }
+
+        // Read-only: list pod names in a namespace
+        func listPods(ctx context.Context, namespace string) ([]string, error) {
+            ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+            defer cancel()
+
+            cmd := exec.CommandContext(ctx, "kubectl", "get", "pods",
+                "-n", namespace,
+                "-o", "jsonpath={.items[*].metadata.name}")
+
+            out, err := cmd.CombinedOutput()
+            if err != nil {
+                return nil, fmt.Errorf("kubectl get pods: %w\n%s", err, out)
+            }
+
+            if len(out) == 0 {
+                return nil, nil
+            }
+
+            // Split space-separated names
+            var pods []string
+            json.Unmarshal(out, &pods) // fallback: parse yourself
+            return pods, nil
+        }
+
+        // Health check endpoint (for Kubernetes probes)
+        func healthHandler(w http.ResponseWriter, r *http.Request) {
+            w.Header().Set("Content-Type", "application/json")
+            w.WriteHeader(http.StatusOK)
+            fmt.Fprintln(w, `{"status":"ok"}`)
+        }
+
+    - type: notes
+      label: "Health & metrics endpoints"
+      icon: "💓"
+      items:
+        - "<strong>Liveness probe</strong>: is the app running? If not, Kubernetes restarts it. Return 200 if the process is up."
+        - "<strong>Readiness probe</strong>: is the app ready to receive traffic? Return 200 only when initialisation is complete."
+        - "<strong>Prometheus metrics</strong>: expose a <code>/metrics</code> endpoint in Prometheus text format. <code>prometheus/client_golang</code> is the standard external library."
+        - "<strong>Never expose sensitive data</strong> in metrics or health endpoints. Avoid printing env vars, secrets, or full request paths in logs."
+
+  right:
+    - type: flow
+      label: "Health + readiness endpoints"
+      icon: "💻"
+      content: |
+        package main
+
+        import (
+            "encoding/json"
+            "net/http"
+            "sync/atomic"
+        )
+
+        var ready atomic.Bool  // false until init complete
+
+        func livenessHandler(w http.ResponseWriter, r *http.Request) {
+            // Always 200 if process is running
+            w.WriteHeader(http.StatusOK)
+            json.NewEncoder(w).Encode(map[string]string{"status": "alive"})
+        }
+
+        func readinessHandler(w http.ResponseWriter, r *http.Request) {
+            if !ready.Load() {
+                w.WriteHeader(http.StatusServiceUnavailable)
+                json.NewEncoder(w).Encode(map[string]string{"status": "not ready"})
+                return
+            }
+            w.WriteHeader(http.StatusOK)
+            json.NewEncoder(w).Encode(map[string]string{"status": "ready"})
+        }
+
+        func main() {
+            mux := http.NewServeMux()
+            mux.HandleFunc("GET /healthz",  livenessHandler)
+            mux.HandleFunc("GET /readyz",   readinessHandler)
+            mux.HandleFunc("GET /health",   livenessHandler)
+
+            // Signal ready after init
+            go func() {
+                // ... do startup work (DB connection, cache warm-up)
+                ready.Store(true)
+            }()
+
+            http.ListenAndServe(":8080", mux)
+        }
+
+    - type: table
+      label: "Practice projects progression"
+      icon: "🎯"
+      headers: ["Project", "Concepts practiced", "Difficulty"]
+      rows:
+        - ["Service inventory CLI", "structs, slices, maps, flag, fmt", "Beginner"]
+        - ["Health checker", "goroutines, channels, timeouts, httptest", "Beginner+"]
+        - ["Config inspector", "JSON, file handling, error wrapping, validation", "Intermediate"]
+        - ["REST API service", "HTTP, JSON, mutex, testing, httptest", "Intermediate"]
+        - ["Deployment CLI", "exec.Command, env vars, context, retries", "Intermediate+"]
+        - ["K8s pod lister", "client-go or kubectl exec, contexts, RBAC", "Advanced"]
+
+    - type: notes
+      label: "Production engineering checklist"
+      icon: "✅"
+      items:
+        - "<strong>Timeouts</strong>: every HTTP client call, every exec.Command, every DB query must have a context deadline."
+        - "<strong>Secrets</strong>: read from env vars or a secrets manager. Never log or print them."
+        - "<strong>Input validation</strong>: validate at system boundaries (CLI args, HTTP request bodies, env vars). Trust internal code."
+        - "<strong>Graceful shutdown</strong>: listen for SIGTERM/SIGINT, stop accepting new requests, wait for in-flight requests to finish."
+        - "<strong>Race detector in CI</strong>: always run <code>go test -race ./...</code> in your CI pipeline."
+        - "<strong>Structured logs</strong>: log in JSON with contextual fields. Include request IDs and correlation IDs."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Liveness</strong> = is the app alive (restart if not) | <strong>Readiness</strong> = is the app ready for traffic"
+    - "<strong>Never print kubeconfig or tokens</strong>. Use sanitised metadata only"
+    - "<strong>Test with fakes/httptest</strong> before touching a real cluster or external API"

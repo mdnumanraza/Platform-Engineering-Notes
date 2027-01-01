@@ -1,0 +1,127 @@
+topic: Go
+chapter: "02 · Core Types"
+title: "Simple Values, Variables & Constants"
+page: 2
+
+columns:
+  left:
+    - type: table
+      label: "Built-in Types"
+      icon: "📦"
+      headers: ["Type", "Example", "Zero Value"]
+      rows:
+        - ["<code>int</code>", "<code>replicas := 3</code>", "<code>0</code>"]
+        - ["<code>int64</code>", "<code>var size int64 = 2048</code>", "<code>0</code>"]
+        - ["<code>float64</code>", "<code>cpu := 0.5</code>", "<code>0.0</code>"]
+        - ["<code>string</code>", "<code>name := \"nginx\"</code>", "<code>\"\"</code>"]
+        - ["<code>bool</code>", "<code>healthy := true</code>", "<code>false</code>"]
+        - ["<code>byte</code>", "<code>var b byte = 65</code>", "<code>0</code>"]
+        - ["<code>rune</code>", "<code>var r rune = '🐳'</code>", "<code>0</code>"]
+
+    - type: notes
+      label: "Variables — 3 ways to declare"
+      icon: "📝"
+      items:
+        - "<code>var name string = \"nginx\"</code> — explicit type, used at package level or when type matters."
+        - "<code>var name = \"nginx\"</code> — type inferred from value, still <code>var</code> keyword."
+        - "<code>name := \"nginx\"</code> — shorthand, <strong>only inside functions</strong>. Most common style."
+        - "<strong>Zero values</strong>: declaring without a value gives a safe default — <code>int</code> → <code>0</code>, <code>string</code> → <code>\"\"</code>, <code>bool</code> → <code>false</code>. Go never has uninitialized garbage."
+        - "<strong>Unused local variable = compile error</strong>: <code>x := 5</code> then never using <code>x</code> fails to compile."
+
+    - type: flow
+      label: "Variable examples"
+      icon: "💻"
+      content: |
+        package main
+        import "fmt"
+
+        // Package-level variable (use var)
+        var clusterName string = "prod-cluster"
+
+        func main() {
+            // Shorthand inside function
+            replicas := 3
+            healthy  := true
+            service  := "api-server"
+
+            // Multiple assignment
+            min, max := 1, 10
+
+            // Update (= not :=)
+            replicas = 5
+
+            fmt.Println(service, replicas, healthy)
+            // Output: api-server 5 true
+
+            // Zero value demo
+            var timeout int
+            fmt.Println(timeout) // Output: 0
+            _ = min              // _ discards unused value
+            _ = max
+        }
+
+  right:
+    - type: notes
+      label: "Constants"
+      icon: "🔒"
+      items:
+        - "<code>const MaxRetries = 3</code> — value fixed at compile time, can never be reassigned."
+        - "<code>const Port = 8080</code> — untyped constant, compatible with any numeric type that can hold 8080."
+        - "Constants must be set from a value known at compile time — you cannot assign the result of a function call."
+        - "<strong>vs config</strong>: use <code>const</code> for things that <em>never</em> change (HTTP status codes, limits). Use env vars or config files for things that change per environment (DB URL, port)."
+
+    - type: flow
+      label: "Constants with iota"
+      icon: "💻"
+      content: |
+        package main
+        import "fmt"
+
+        const (
+            StatusRunning = iota // 0
+            StatusStopped        // 1
+            StatusFailed         // 2
+        )
+
+        const (
+            KB = 1024
+            MB = 1024 * KB
+            GB = 1024 * MB
+        )
+
+        func main() {
+            fmt.Println(StatusRunning) // 0
+            fmt.Println(MB)            // 1048576
+        }
+        // iota resets to 0 in each const block
+
+    - type: table
+      label: "fmt.Printf format verbs"
+      icon: "🖨"
+      headers: ["Verb", "Meaning", "Example output"]
+      rows:
+        - ["<code>%v</code>", "default format", "<code>nginx</code>"]
+        - ["<code>%T</code>", "type of value", "<code>string</code>"]
+        - ["<code>%s</code>", "string", "<code>nginx</code>"]
+        - ["<code>%d</code>", "integer (decimal)", "<code>3</code>"]
+        - ["<code>%f</code>", "float", "<code>0.500000</code>"]
+        - ["<code>%.2f</code>", "float, 2 decimal places", "<code>0.50</code>"]
+        - ["<code>%q</code>", "quoted string", "<code>\"nginx\"</code>"]
+        - ["<code>%t</code>", "boolean", "<code>true</code>"]
+        - ["<code>%p</code>", "pointer address", "<code>0xc00001e0d8</code>"]
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>:= vs =</strong>: <code>:=</code> declares AND assigns (first use). <code>=</code> only assigns (variable already exists). Using <code>=</code> before declaration is a compile error."
+        - "<strong>Integer division</strong>: <code>5 / 2 = 2</code> not <code>2.5</code>. Use <code>float64(5) / 2</code> to get <code>2.5</code>."
+        - "<strong>== vs =</strong>: <code>==</code> compares values. <code>=</code> assigns. <code>if x = 5</code> is a compile error in Go (unlike C)."
+        - "<strong>Floating-point precision</strong>: <code>0.1 + 0.2</code> is not exactly <code>0.3</code> — use integer cents for money."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>:=</strong> = declare + assign (short, inside functions only)"
+    - "<strong>var</strong> = explicit declaration (package level or when you want zero value)"
+    - "<strong>const</strong> = compile-time fixed value | <strong>env var / config</strong> = runtime changeable value"

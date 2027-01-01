@@ -1,0 +1,107 @@
+topic: Go
+chapter: "01 · Getting Started"
+title: "Introduction, Why Go & Hello World"
+page: 1
+
+columns:
+  left:
+    - type: notes
+      label: "What problem does Go solve?"
+      icon: "🤔"
+      items:
+        - "In 2007 Google engineers had three languages — C++ (fast but slow to compile), Java (fast compile but verbose), Python (easy but slow at runtime). They wanted: <strong>compile speed of Python + runtime speed of C + safety of Java</strong>."
+        - "<strong>Go</strong> was created to write large networked services and tools that needed to scale on multicore machines — without the pain of manual memory management."
+        - "Think of Go as a <em>batteries-included systems language</em>: garbage collected, statically typed, compiled to a single binary, built-in concurrency."
+
+    - type: notes
+      label: "Where Go shines (DevOps focus)"
+      icon: "✅"
+      items:
+        - "<strong>CLI tools</strong> — kubectl, Terraform, Docker CLI, Helm, kind are all written in Go."
+        - "<strong>APIs & microservices</strong> — fast HTTP servers with low memory overhead."
+        - "<strong>Infrastructure automation</strong> — scripts that need performance and a single deployable binary."
+        - "<strong>Cloud-native tooling</strong> — Kubernetes operators, controllers, exporters (Prometheus is Go)."
+        - "<em>Not ideal for</em>: heavy data science (use Python), mobile apps (use Swift/Kotlin), complex GUIs."
+
+    - type: table
+      label: "Go vs other languages"
+      icon: "⚖"
+      headers: ["Feature", "Python", "Java", "Go"]
+      rows:
+        - ["Compiled", "No (interpreted)", "JVM bytecode", "Yes → native binary"]
+        - ["Memory", "GC (slow)", "GC (JVM)", "GC (fast, low-latency)"]
+        - ["Concurrency", "GIL limits threads", "Threads (expensive)", "Goroutines (cheap)"]
+        - ["Binary", "Needs interpreter", "Needs JVM", "Single static binary"]
+        - ["Compile speed", "N/A", "Slow", "Very fast"]
+        - ["Learning curve", "Easy", "Medium", "Medium-easy"]
+
+  right:
+    - type: flow
+      label: "Hello World — complete program"
+      icon: "👋"
+      content: |
+        // File: hello.go
+        package main          // every executable starts with package main
+
+        import "fmt"          // fmt = format, from standard library
+
+        func main() {         // entry point — program starts here
+            fmt.Println("Hello, DevOps!")
+            // Println adds spaces between args and a newline at end
+        }
+
+        // Run without building:
+        //   go run hello.go
+        // Output:
+        //   Hello, DevOps!
+
+        // Build a binary:
+        //   go build hello.go   → creates ./hello (macOS/Linux) or hello.exe
+        //   ./hello             → run the binary
+
+    - type: notes
+      label: "Understanding the 4 keywords"
+      icon: "🔑"
+      items:
+        - "<code>package main</code> — declares this file belongs to the <code>main</code> package. Every executable Go program must have exactly one <code>main</code> package."
+        - "<code>import \"fmt\"</code> — pulls in the <code>fmt</code> (format) package from the standard library. Unused imports are a <strong>compile error</strong> in Go."
+        - "<code>func main()</code> — the function Go calls when your program starts. No arguments, no return value."
+        - "<code>fmt.Println()</code> — prints to stdout, adds spaces between arguments, adds newline at end."
+
+    - type: commands
+      label: "Essential CLI commands"
+      icon: "⌨"
+      groups:
+        - title: "Run & Build"
+          items:
+            - cmd: "go run main.go"
+              comment: "compile + run in one step (dev use)"
+            - cmd: "go build main.go"
+              comment: "compile → binary in current dir"
+            - cmd: "go build -o myapp main.go"
+              comment: "compile → named binary"
+            - cmd: "./myapp"
+              comment: "run the compiled binary (Linux/macOS)"
+        - title: "Environment & Info"
+          items:
+            - cmd: "go version"
+              comment: "print installed Go version"
+            - cmd: "go env"
+              comment: "print all Go env variables"
+            - cmd: "go env GOPATH"
+              comment: "where Go installs packages"
+            - cmd: "go env GOOS GOARCH"
+              comment: "current OS and architecture"
+        - title: "Install Go"
+          items:
+            - cmd: "# Download from: https://go.dev/dl/"
+              comment: "official installer for all platforms"
+            - cmd: "go version"
+              comment: "verify install worked"
+
+footer:
+  label: "Key Distinctions"
+  items:
+    - "<strong>go run</strong> = compile + run (dev) | <strong>go build</strong> = compile to binary (production)"
+    - "<strong>package</strong> = code organisation unit | <strong>module</strong> = versioned collection of packages"
+    - "Unused imports and unused variables are <strong>compile errors</strong> — Go enforces cleanliness"

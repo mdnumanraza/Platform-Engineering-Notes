@@ -1,0 +1,147 @@
+topic: Go
+chapter: "10 · Concurrency"
+title: "Goroutines & WaitGroups"
+page: 10
+
+columns:
+  left:
+    - type: notes
+      label: "Concurrency vs Parallelism"
+      icon: "🤔"
+      items:
+        - "<strong>Concurrency</strong>: structuring a program to handle multiple tasks that <em>can</em> overlap. Not necessarily running at the same time."
+        - "<strong>Parallelism</strong>: actually running tasks at the exact same moment on multiple CPU cores."
+        - "Analogy: a DevOps engineer (concurrency = juggles tasks switching between them) vs two engineers (parallelism = both working simultaneously)."
+        - "Go's concurrency model: many lightweight goroutines scheduled across available CPU cores by the Go runtime. You write concurrent code; the runtime handles parallelism."
+        - "<strong>Concurrency does not automatically make every program faster</strong>. For CPU-bound tasks, multiple cores help. For I/O-bound tasks (HTTP, disk), concurrency helps even on one core."
+
+    - type: notes
+      label: "Goroutines — lightweight threads"
+      icon: "🚀"
+      items:
+        - "A <strong>goroutine</strong> is a function running concurrently, managed by the Go runtime (not the OS)."
+        - "Start with <code>go functionName()</code> — that's it."
+        - "Goroutines are cheap — you can have thousands. OS threads are expensive; goroutines start at ~2KB of stack."
+        - "<strong>main() exiting kills all goroutines</strong> — you must wait for goroutines to finish or the program exits before they complete."
+        - "<strong>Execution order is non-deterministic</strong> — never assume which goroutine runs first."
+
+    - type: flow
+      label: "Goroutine basics"
+      icon: "💻"
+      content: |
+        package main
+        import (
+            "fmt"
+            "time"
+        )
+
+        func healthCheck(service string) {
+            fmt.Println("checking", service)
+            // simulate work
+        }
+
+        func main() {
+            // Without goroutine — sequential
+            healthCheck("nginx")
+            healthCheck("redis")
+            healthCheck("api")
+
+            // With goroutines — concurrent
+            go healthCheck("nginx")   // starts, does not block
+            go healthCheck("redis")
+            go healthCheck("api")
+
+            // PROBLEM: main exits before goroutines finish!
+            // time.Sleep is NOT the right fix (shown here for illustration only)
+            time.Sleep(100 * time.Millisecond)
+            // Output order is non-deterministic — could be any order
+        }
+        // The right fix is sync.WaitGroup (next section)
+
+  right:
+    - type: notes
+      label: "sync.WaitGroup — wait for goroutines"
+      icon: "⏳"
+      items:
+        - "<strong>WaitGroup</strong>: a counter that lets the main goroutine wait until all worker goroutines are done."
+        - "<code>wg.Add(n)</code> — register n goroutines before launching them."
+        - "<code>wg.Done()</code> — called by each goroutine when it finishes. Always use with <code>defer</code>."
+        - "<code>wg.Wait()</code> — blocks until counter reaches zero."
+        - "<strong>WaitGroup only coordinates finishing</strong> — it does not protect shared data. Use a channel or mutex for that."
+
+    - type: flow
+      label: "WaitGroup — correct pattern"
+      icon: "💻"
+      content: |
+        package main
+        import (
+            "fmt"
+            "sync"
+        )
+
+        func checkService(name string, wg *sync.WaitGroup) {
+            defer wg.Done()   // always decrement, even if panic
+            fmt.Printf("checking %s...\n", name)
+            // do real health check work here
+            fmt.Printf("%s: OK\n", name)
+        }
+
+        func main() {
+            services := []string{"nginx", "redis", "postgres", "api"}
+
+            var wg sync.WaitGroup
+
+            for _, svc := range services {
+                wg.Add(1)           // register BEFORE launching
+                go checkService(svc, &wg)   // pass pointer!
+            }
+
+            wg.Wait()               // block until all Done()
+            fmt.Println("all checks complete")
+        }
+
+        // Output (order varies each run):
+        // checking nginx...
+        // checking postgres...
+        // checking redis...
+        // checking api...
+        // redis: OK
+        // nginx: OK
+        // api: OK
+        // postgres: OK
+        // all checks complete
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>Add after launch</strong>: calling <code>wg.Add(1)</code> inside the goroutine risks a race with <code>wg.Wait()</code>. Always <code>Add</code> before <code>go</code>."
+        - "<strong>Forgetting defer wg.Done()</strong>: if a goroutine panics without calling Done, Wait blocks forever. Use <code>defer wg.Done()</code> as the first line."
+        - "<strong>Passing WaitGroup by value</strong>: always pass as <code>*sync.WaitGroup</code> (pointer), never copy it."
+        - "<strong>WaitGroup ≠ safe data sharing</strong>: goroutines sharing a slice or map still need a mutex or channel."
+        - "<strong>time.Sleep for sync is wrong</strong>: never use sleep to wait for goroutines. Sleep duration is a guess; WaitGroup is a guarantee."
+
+    - type: flow
+      label: "Goroutine mental model"
+      icon: "🏗"
+      content: |
+        main goroutine
+        │
+        ├── go check("nginx")  ─── goroutine 1
+        ├── go check("redis")  ─── goroutine 2
+        ├── go check("api")    ─── goroutine 3
+        │
+        wg.Wait() ──── blocks here until all Done()
+        │
+        └── "all checks complete"
+
+        Go runtime schedules goroutines across available CPU cores.
+        Goroutines yield to each other at function calls, channel ops,
+        and I/O — not at every statement.
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>go func()</strong> = start goroutine (non-blocking). Program exits if main() returns before they finish"
+    - "<strong>WaitGroup pattern</strong>: Add() before launch → defer Done() inside goroutine → Wait() in main"
+    - "<strong>Never use time.Sleep for synchronisation</strong> — use WaitGroup, channels, or context"

@@ -1,0 +1,181 @@
+topic: Go
+chapter: "17 · DevOps — CLI"
+title: "CLI Tools, Env Vars & Process Execution"
+page: 17
+
+columns:
+  left:
+    - type: notes
+      label: "Building a CLI tool"
+      icon: "⌨"
+      items:
+        - "<strong>flag package</strong>: standard library for parsing command-line flags. No dependencies needed."
+        - "Flags are defined with <code>flag.String</code>, <code>flag.Int</code>, <code>flag.Bool</code> — all return pointers."
+        - "Call <code>flag.Parse()</code> before reading any values."
+        - "<strong>Write diagnostics to stderr</strong> (<code>os.Stderr</code>), data output to stdout. This allows piping output without mixing errors."
+        - "<strong>Exit codes</strong>: 0 = success, 1 = general error. <code>os.Exit(1)</code> to exit with error. Do not use <code>os.Exit</code> deep in library code — return errors instead."
+
+    - type: flow
+      label: "CLI with flag package"
+      icon: "💻"
+      content: |
+        package main
+
+        import (
+            "flag"
+            "fmt"
+            "os"
+        )
+
+        func main() {
+            // Define flags
+            env      := flag.String("env", "development", "target environment")
+            replicas := flag.Int("replicas", 1, "number of replicas")
+            dryRun   := flag.Bool("dry-run", false, "print plan without applying")
+
+            // Custom usage message
+            flag.Usage = func() {
+                fmt.Fprintln(os.Stderr, "Usage: deploy [flags] <service>")
+                flag.PrintDefaults()
+            }
+
+            flag.Parse()
+
+            // Remaining positional args
+            args := flag.Args()
+            if len(args) == 0 {
+                fmt.Fprintln(os.Stderr, "error: service name required")
+                flag.Usage()
+                os.Exit(1)
+            }
+
+            service := args[0]
+
+            if *dryRun {
+                fmt.Printf("[dry-run] deploy %s to %s (%d replicas)\n",
+                    service, *env, *replicas)
+                return
+            }
+
+            fmt.Printf("deploying %s to %s (%d replicas)\n",
+                service, *env, *replicas)
+        }
+
+        // Run:
+        // ./deploy -env=prod -replicas=3 nginx
+        // ./deploy --dry-run -env=staging api
+
+    - type: notes
+      label: "Environment variables"
+      icon: "🌿"
+      items:
+        - "<code>os.Getenv(\"KEY\")</code> — returns value or empty string. Cannot distinguish missing from empty."
+        - "<code>os.LookupEnv(\"KEY\")</code> — returns <code>(value, ok)</code>. ok is false if variable is not set."
+        - "<strong>Config precedence</strong> (common pattern): CLI flags override env vars, which override defaults."
+        - "<strong>Never hardcode credentials</strong>. Always read secrets from env vars or a secrets manager."
+        - "<strong>Validate required env vars at startup</strong> — fail fast with a clear error rather than crashing later."
+
+  right:
+    - type: flow
+      label: "Env vars and config precedence"
+      icon: "💻"
+      content: |
+        // Config precedence: flag > env > default
+        func resolvePort() int {
+            // 1. Check CLI flag first
+            portFlag := flag.Int("port", 0, "server port")
+            flag.Parse()
+            if *portFlag != 0 {
+                return *portFlag
+            }
+
+            // 2. Fall back to env var
+            if val, ok := os.LookupEnv("APP_PORT"); ok {
+                port, err := strconv.Atoi(val)
+                if err != nil {
+                    fmt.Fprintln(os.Stderr, "invalid APP_PORT:", val)
+                    os.Exit(1)
+                }
+                return port
+            }
+
+            // 3. Default
+            return 8080
+        }
+
+        // Validate required env vars at startup
+        func requireEnv(keys ...string) {
+            for _, k := range keys {
+                if os.Getenv(k) == "" {
+                    fmt.Fprintf(os.Stderr, "required env var %s not set\n", k)
+                    os.Exit(1)
+                }
+            }
+        }
+        // requireEnv("DB_PASSWORD", "API_KEY")
+
+    - type: notes
+      label: "Running external commands"
+      icon: "🖥"
+      items:
+        - "<code>exec.Command(name, args...)</code> — each argument is separate. <strong>Never build a shell string with user input</strong> — command injection risk."
+        - "<code>cmd.CombinedOutput()</code> — run and capture stdout + stderr as <code>[]byte</code>."
+        - "<code>exec.CommandContext(ctx, ...)</code> — add a context to cancel if timeout or cancellation occurs."
+        - "A non-zero exit code from the process is returned as an error of type <code>*exec.ExitError</code>."
+        - "Running a command is NOT the same as running a shell. No glob expansion, no pipes, no variable substitution."
+
+    - type: flow
+      label: "os/exec examples"
+      icon: "💻"
+      content: |
+        import (
+            "context"
+            "fmt"
+            "os/exec"
+            "time"
+        )
+
+        // --- Simple command ---
+        func runKubectl(args ...string) (string, error) {
+            cmd := exec.Command("kubectl", args...)
+            out, err := cmd.CombinedOutput()
+            if err != nil {
+                return "", fmt.Errorf("kubectl %v: %w\n%s", args, err, out)
+            }
+            return string(out), nil
+        }
+
+        // --- With timeout ---
+        func runWithTimeout(name string, args ...string) error {
+            ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+            defer cancel()
+
+            cmd := exec.CommandContext(ctx, name, args...)
+            out, err := cmd.CombinedOutput()
+            if err != nil {
+                return fmt.Errorf("command failed: %w\noutput: %s", err, out)
+            }
+            return nil
+        }
+
+        // Example: get pod names (safe — no shell)
+        output, err := runKubectl("get", "pods", "-n", "production", "-o", "name")
+
+        // NEVER do this (command injection risk if namespace comes from user input):
+        // exec.Command("sh", "-c", "kubectl get pods -n " + namespace)
+
+    - type: tips
+      label: "CLI best practices"
+      icon: "💡"
+      items:
+        - "<strong>Never use shell string with user input</strong>: <code>exec.Command(\"sh\", \"-c\", userInput)</code> is command injection. Always pass arguments separately."
+        - "<strong>Stderr for errors</strong>: <code>fmt.Fprintln(os.Stderr, err)</code> keeps stdout clean for piping."
+        - "<strong>Exit 0 = success, Exit 1 = error</strong>: scripts and CI pipelines check exit codes."
+        - "<strong>Validate input early</strong>: check required flags/args before doing any real work."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>flag.Parse()</strong> must be called before reading flag values"
+    - "<strong>os.LookupEnv</strong> = distinguish missing vs empty | <strong>os.Getenv</strong> = empty for both"
+    - "<strong>exec.Command(name, arg1, arg2)</strong> — never <code>exec.Command(\"sh\", \"-c\", string)</code> with user data"

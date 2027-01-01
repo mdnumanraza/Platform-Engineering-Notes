@@ -1,6 +1,33 @@
 {
   "topics": [
     {
+      "id": "go",
+      "name": "Go",
+      "icon": "🐹",
+      "color": "#00ADD8",
+      "pages": [
+        "go/01-intro-hello-world.yaml",
+        "go/02-values-variables-constants.yaml",
+        "go/03-flow-control.yaml",
+        "go/04-arrays-slices.yaml",
+        "go/05-maps-range.yaml",
+        "go/06-functions-closures.yaml",
+        "go/07-pointers-structs.yaml",
+        "go/08-interfaces-enums.yaml",
+        "go/09-generics.yaml",
+        "go/10-goroutines-waitgroups.yaml",
+        "go/11-channels-select.yaml",
+        "go/12-mutex-concurrency.yaml",
+        "go/13-error-handling.yaml",
+        "go/14-files-packages.yaml",
+        "go/15-rest-api.yaml",
+        "go/16-tooling-testing.yaml",
+        "go/17-devops-cli.yaml",
+        "go/18-devops-networking.yaml",
+        "go/19-devops-k8s.yaml"
+      ]
+    },
+    {
       "id": "linux",
       "name": "Linux",
       "icon": "🐧",

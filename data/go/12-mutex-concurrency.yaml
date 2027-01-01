@@ -1,0 +1,164 @@
+topic: Go
+chapter: "12 · Concurrency"
+title: "Mutex & Data Races"
+page: 12
+
+columns:
+  left:
+    - type: notes
+      label: "What is a data race?"
+      icon: "💥"
+      items:
+        - "A <strong>data race</strong> happens when two goroutines access the same variable concurrently, and at least one is a write — without synchronisation."
+        - "Result: unpredictable behavior, corrupted data, intermittent bugs that are very hard to reproduce."
+        - "Analogy: two people editing the same document simultaneously without Google Docs' conflict resolution — changes overwrite each other."
+        - "Go has a built-in <strong>race detector</strong>: run <code>go run -race main.go</code> or <code>go test -race ./...</code> to find races at runtime."
+        - "<strong>The race detector only finds races on paths it exercises</strong> — it does not prove races are absent from untested paths."
+
+    - type: flow
+      label: "Data race example (broken)"
+      icon: "💻"
+      content: |
+        // BROKEN — data race on counter
+        package main
+        import (
+            "fmt"
+            "sync"
+        )
+
+        func main() {
+            counter := 0
+            var wg sync.WaitGroup
+
+            for i := 0; i < 100; i++ {
+                wg.Add(1)
+                go func() {
+                    defer wg.Done()
+                    counter++   // RACE: read + increment + write not atomic
+                }()
+            }
+
+            wg.Wait()
+            fmt.Println(counter) // might print 87, 94, 100 — inconsistent!
+        }
+
+        // Run: go run -race main.go
+        // → DATA RACE detected
+        // WARNING: DATA RACE
+        // Write at 0x... by goroutine 7:
+        //   main.main.func1()
+        // Previous write at 0x... by goroutine 6:
+        //   main.main.func1()
+
+    - type: notes
+      label: "sync.Mutex — mutual exclusion"
+      icon: "🔒"
+      items:
+        - "<strong>Mutex</strong>: a lock. Only one goroutine can hold it at a time. Others block (wait) until it's released."
+        - "Mutex stands for <em>mutual exclusion</em> — ensuring only one goroutine is in the critical section."
+        - "<code>mu.Lock()</code> — acquire lock. Blocks if another goroutine holds it."
+        - "<code>mu.Unlock()</code> — release lock. Always pair with Lock; use <code>defer</code>."
+        - "<strong>embed Mutex in the struct it protects</strong> — keeps lock and data together."
+
+  right:
+    - type: flow
+      label: "Mutex — correct pattern"
+      icon: "💻"
+      content: |
+        package main
+        import (
+            "fmt"
+            "sync"
+        )
+
+        // Safe counter
+        type SafeCounter struct {
+            mu    sync.Mutex
+            value int
+        }
+
+        func (c *SafeCounter) Inc() {
+            c.mu.Lock()
+            defer c.mu.Unlock()
+            c.value++
+        }
+
+        func (c *SafeCounter) Get() int {
+            c.mu.Lock()
+            defer c.mu.Unlock()
+            return c.value
+        }
+
+        func main() {
+            counter := &SafeCounter{}
+            var wg sync.WaitGroup
+
+            for i := 0; i < 100; i++ {
+                wg.Add(1)
+                go func() {
+                    defer wg.Done()
+                    counter.Inc()
+                }()
+            }
+
+            wg.Wait()
+            fmt.Println(counter.Get()) // always 100
+        }
+
+        // Alternative: use a channel to centralise state
+        func safeWithChannel() {
+            counter := 0
+            inc := make(chan struct{})
+            get := make(chan int)
+
+            go func() {   // single goroutine owns counter
+                for {
+                    select {
+                    case <-inc:
+                        counter++
+                    case get <- counter:
+                    }
+                }
+            }()
+        }
+
+    - type: table
+      label: "sync package tools"
+      icon: "📋"
+      headers: ["Tool", "Use case", "Note"]
+      rows:
+        - ["<code>sync.Mutex</code>", "exclusive access", "Lock/Unlock, use defer"]
+        - ["<code>sync.RWMutex</code>", "many readers, one writer", "RLock/RUnlock for reads"]
+        - ["<code>sync.WaitGroup</code>", "wait for goroutines to finish", "Add/Done/Wait"]
+        - ["<code>sync.Once</code>", "run code exactly once", "init, lazy loading"]
+        - ["<code>sync.Map</code>", "concurrent map access", "typed as <code>interface{}</code>"]
+        - ["<code>sync/atomic</code>", "atomic ints/bools/pointers", "lower overhead than mutex"]
+
+    - type: commands
+      label: "Race detector commands"
+      icon: "🔍"
+      groups:
+        - title: "Detect races"
+          items:
+            - cmd: "go run -race main.go"
+              comment: "run with race detector"
+            - cmd: "go test -race ./..."
+              comment: "test all packages with race detector"
+            - cmd: "go build -race ./..."
+              comment: "build race-instrumented binary"
+
+    - type: tips
+      label: "Common Gotchas"
+      icon: "⚠"
+      items:
+        - "<strong>Forgetting defer Unlock</strong>: if the function panics before Unlock, other goroutines block forever. Always use <code>defer mu.Unlock()</code>."
+        - "<strong>Never copy a Mutex</strong>: copying a sync.Mutex after first use causes undefined behaviour. Always embed or use a pointer."
+        - "<strong>Holding a lock too long</strong>: only lock around the minimum critical section. Don't lock across I/O or slow operations."
+        - "<strong>Channel vs mutex</strong>: use channels when passing ownership of data between goroutines. Use mutex when multiple goroutines need shared access to the same data structure."
+
+footer:
+  label: "Memory Tricks"
+  items:
+    - "<strong>Race</strong> = concurrent access without sync → use <code>-race</code> flag to detect"
+    - "<strong>Mutex pattern</strong>: Lock() → defer Unlock() → access shared data"
+    - "<strong>RWMutex</strong>: many goroutines can RLock() simultaneously, but Lock() is exclusive"
